@@ -117,6 +117,24 @@ export function domLine(e: Pick<RecordedEvidence, 'dom_mutations'>): string {
   return `DOM: ${parts.join(', ')}${d.navigated ? ' (a new page loaded: counts are from it)' : ''}`
 }
 
+const STORAGE_AREA: Record<string, string> = { cookie: 'cookie', local: 'localStorage', session: 'sessionStorage' }
+
+/**
+ * A step's cookie and web storage changes in one line (roadmap DT1d), or '' when it has none recorded:
+ * `Storage: cookie sid added (example.com/), localStorage cart changed (https://example.com)`. Names only, never values.
+ */
+export function storageLine(e: Pick<RecordedEvidence, 'storage_changes' | 'storage_changes_dropped'>): string {
+  const list = e.storage_changes ?? []
+  const more = e.storage_changes_dropped ?? 0
+  if (list.length === 0 && more === 0) return ''
+  const parts = list.map((c) => {
+    const area = STORAGE_AREA[c.area] ?? c.area
+    return c.change === 'cleared' ? `${area} cleared (${c.where})` : `${area} ${c.name ?? ''} ${c.change} (${c.where})`
+  })
+  if (more > 0) parts.push(`${more} more not kept`)
+  return `Storage: ${parts.join(', ')}`
+}
+
 export function htmlEscape(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -221,10 +239,11 @@ export function toHtmlReport(record: RunRecord, assets: ReadonlyMap<string, Buff
       '</ul></details>'
     )
   }
-  const dom = (e: Pick<RecordedEvidence, 'dom_mutations'>): string => {
-    const line = domLine(e)
-    return line ? `<div class="muted">${htmlEscape(line)}</div>` : ''
-  }
+  const dom = (e: Pick<RecordedEvidence, 'dom_mutations' | 'storage_changes' | 'storage_changes_dropped'>): string =>
+    [domLine(e), storageLine(e)]
+      .filter((line) => line !== '')
+      .map((line) => `<div class="muted">${htmlEscape(line)}</div>`)
+      .join('')
 
   const evidence = (e: Parameters<typeof evidenceLines>[0]): string => {
     const lines = evidenceLines(e)

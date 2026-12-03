@@ -24,6 +24,8 @@ import { locatorLayer, type Flow, type FlowStep, type LocatorLayer, type Selecto
 import { MODIFIER_BITS, parseKey, UnknownKeyError, type KeyPress } from './keys'
 import { EvidenceCollector, type AppCrash, type ConsoleLog, type StepEvidence } from './evidence'
 import { DomMutationCounter } from './dom-mutations'
+import { StorageChangeTracker } from './storage-changes'
+import { sealValue } from '../sidecar/seal'
 import { TraceRecorder, type TraceFile } from './trace'
 import type { HarLog } from '../harvest/har'
 import type { RedactionRule } from '@shared/settings'
@@ -541,6 +543,9 @@ export async function replayFlow(client: ReplayClient, flow: Flow, options: Repl
 
   const evidence = new EvidenceCollector(client, options.sessionId, interp.redact, undefined, options.redactionRules)
   const dom = new DomMutationCounter(client, options.sessionId)
+  const storage = new StorageChangeTracker(client, options.sessionId, (text) =>
+    sealValue(interp.redact(text), options.redactionRules ?? []).value
+  )
   const trace = options.trace
     ? new TraceRecorder(client, options.sessionId, interp.redact, options.redactionRules)
     : undefined
@@ -549,7 +554,7 @@ export async function replayFlow(client: ReplayClient, flow: Flow, options: Repl
   let run: FlowRun | undefined
   try {
     try {
-      await Promise.all([evidence.start(), dom.start()])
+      await Promise.all([evidence.start(), dom.start(), storage.start()])
       // Before the target opens, so its load is in the trace too.
       await trace?.start()
       await session.send('Page.enable')
@@ -563,31 +568,44 @@ export async function replayFlow(client: ReplayClient, flow: Flow, options: Repl
     } catch (error) {
       run = abort(interp.redact(`could not open the flow's target: ${(error as Error).message ?? error}`))
     }
-    run ??= await runSteps(flow, runner, startedAt, now, options.signal, evidence, options.stepScreenshots ?? 'off', options.onStep, trace, dom)
+    run ??= await runSteps(flow, runner, startedAt, now, options.signal, evidence, options.stepScreenshots ?? 'off', options.onStep, trace, dom, storage)
   } finally {
     // Always ended, even when a step threw: a browser left tracing refuses the next run's trace.
     traced = await trace?.stop()
     evidence.stop()
-    await dom.stop()
+    await Promise.all([dom.stop(), storage.stop()])
     offDialog?.()
     await uninstall?.().catch(() => undefined)
   }
   const withTrace = traced?.trace ? { trace: traced.trace } : traced?.error !== undefined ? { traceError: traced.error } : {}
-  return { ...withEvidence(run, flow, evidence, dom), ...withTrace }
+  return { ...withEvidence(run, flow, evidence, dom, storage), ...withTrace }
 }
 
 /** Files the collected evidence onto the run's steps (aligned with `flow.steps` by index). */
-function withEvidence(run: FlowRun, flow: Flow, evidence: EvidenceCollector, dom: DomMutationCounter): FlowRun {
+function withEvidence(
+  run: FlowRun,
+  flow: Flow,
+  evidence: EvidenceCollector,
+  dom: DomMutationCounter,
+  storage: StorageChangeTracker
+): FlowRun {
   const stepIds = flow.steps.map((s) => s.id)
   const network = evidence.network(stepIds, run.startedAt)
   const consoleLog = evidence.consoleLog(stepIds, run.startedAt)
-  /** The step's evidence plus how many requests it sent (in the run HAR) and what it changed in the DOM. */
+  /** The step's evidence plus how many requests it sent (in the run HAR) and what it changed in the DOM and storage. */
   const evidenceOf = (index: number): Omit<StepEvidence, 'url'> | StepEvidence | undefined => {
     const e = evidence.forStep(index)
     const requests = network?.perStep.get(index)
     const domMutations = dom.forStep(index)
-    if (!requests && !domMutations) return e
-    return { ...e, ...(requests ? { requests } : {}), ...(domMutations ? { domMutations } : {}) }
+    const stored = storage.forStep(index)
+    if (!requests && !domMutations && !stored) return e
+    return {
+      ...e,
+      ...(requests ? { requests } : {}),
+      ...(domMutations ? { domMutations } : {}),
+      ...(stored ? { storageChanges: stored.changes } : {}),
+      ...(stored?.dropped ? { storageChangesDropped: stored.dropped } : {})
+    }
   }
   const steps = run.steps.map((step, index) => {
     const e = flow.steps[index]?.id === step.id ? evidenceOf(index) : undefined
@@ -620,7 +638,8 @@ async function runSteps(
   shots: StepScreenshots,
   onStep?: (event: StepProgress) => void,
   trace?: TraceRecorder,
-  dom?: DomMutationCounter
+  dom?: DomMutationCounter,
+  storage?: StorageChangeTracker
 ): Promise<FlowRun> {
   const steps: StepRun[] = []
   const settled = (index: number, step: FlowStep, status: StepProgress['status']): void => {
@@ -647,8 +666,8 @@ async function runSteps(
       continue
     }
     const before = shots === 'all' ? (lastAfter ?? (await runner.capturePage())) : undefined
-    // What the DOM did since the last read (the previous step's late renders) is the previous step's.
-    await dom?.beginStep(index)
+    // What the DOM and the cookie jar did since the last read (the previous step's late renders) is the previous step's.
+    await Promise.all([dom?.beginStep(index), storage?.beginStep(index)])
     evidence.beginStep(index)
     trace?.beginStep(index, step.id, step.action)
     const run = await runner.run(step)
@@ -665,7 +684,7 @@ async function runSteps(
     settled(index, step, run.status === 'failed' ? 'failed' : 'passed')
   }
   await evidence.settle()
-  await dom?.finish()
+  await Promise.all([dom?.finish(), storage?.finish()])
 
   return {
     status: failed === undefined && stopped === undefined ? 'passed' : 'failed',

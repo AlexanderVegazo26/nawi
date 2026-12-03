@@ -90,6 +90,31 @@ const DOM_PAGE = `<!doctype html>
 const DOM_PAGE_2 = `<!doctype html><html><head><title>dom2</title><link rel="icon" href="data:,"></head>
 <body><p role="status">second page</p><script>console.error('page two boot')</script></body></html>`
 
+/** DT1d: a page that writes web storage (one key holds the typed secret) and cookies from script and from a response. */
+const STORE_PAGE = `<!doctype html>
+<html><head><title>store</title><link rel="icon" href="data:,"></head>
+<body>
+  <input id="pw" type="text" aria-label="Password">
+  <button id="save">Save</button>
+  <button id="wipe">Wipe</button>
+  <p role="status" id="status">idle</p>
+  <script>
+    document.querySelector('#save').addEventListener('click', async () => {
+      const pw = document.querySelector('#pw').value
+      localStorage.setItem('cart', 'local-v4lue')
+      sessionStorage.setItem('tab-' + pw, 'session-v4lue')
+      document.cookie = 'js=script-v4lue; path=/'
+      const r = await fetch('/api/cookie')
+      document.querySelector('#status').textContent = 'saved ' + r.status
+    })
+    document.querySelector('#wipe').addEventListener('click', () => {
+      localStorage.clear()
+      document.cookie = 'js=; max-age=0; path=/'
+      document.querySelector('#status').textContent = 'wiped'
+    })
+  </script>
+</body></html>`
+
 const executable = findBrowserExecutable(['playwright-chromium'])
 const describeWithBrowser = executable ? describe : describe.skip
 if (!executable) console.warn('[evidence.integration] no Playwright Chromium found; evidence tests SKIPPED, not passed')
@@ -113,6 +138,10 @@ describeWithBrowser('replay evidence (F4b) against a real Chromium', () => {
         res.writeHead(200, { 'content-type': 'text/html' }).end(DOM_PAGE)
       } else if (req.url === '/dom2') {
         res.writeHead(200, { 'content-type': 'text/html' }).end(DOM_PAGE_2)
+      } else if (req.url === '/store') {
+        res.writeHead(200, { 'content-type': 'text/html' }).end(STORE_PAGE)
+      } else if (req.url === '/api/cookie') {
+        res.writeHead(200, { 'content-type': 'text/plain', 'set-cookie': 'srv=server-v4lue; Path=/' }).end('ok')
       } else if (req.url === '/api/late') {
         // Answers after the click step returned, so the re-render it causes comes later.
         setTimeout(() => res.writeHead(200, { 'content-type': 'text/plain' }).end('ok'), 150)
@@ -364,5 +393,47 @@ steps:
     expect(dom.type, 'typing into a field changes no DOM node').toEqual({ added: 0, removed: 0, attributes: 0, text: 0 })
     expect(dom.isolated).toEqual({ added: 0, removed: 0, attributes: 0, text: 0 })
     expect([dom.next?.navigated, dom.there?.navigated].filter(Boolean), `one of them loaded the second page: ${JSON.stringify(dom)}`).toEqual([true])
+  }, 60_000)
+
+  it('DT1d: each step lists the cookies and storage keys it changed, names only, secrets scrubbed, never values', async () => {
+    const parsed = parseFlow(`version: 1
+name: Store
+target: { kind: browser, url: "${origin}/store" }
+steps:
+  - { id: type, action: fill, target: { selectors: [{ id: pw }] }, value: "\${secret.pw}" }
+  - { id: save, action: click, target: { selectors: [{ id: save }] } }
+  - { id: saved, action: assert, target: { selectors: [{ role: status }] }, expect: { text: "saved 200" } }
+  - { id: wipe, action: click, target: { selectors: [{ id: wipe }] } }
+  - { id: wiped, action: assert, target: { selectors: [{ role: status }] }, expect: { text: "wiped" } }
+`)
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors))
+    const run = await replayFlow(client, parsed.flow, { sessionId, secret: (n) => (n === 'pw' ? SECRET : undefined) })
+    expect(run.status, why(run)).toBe('passed')
+    const changes = Object.fromEntries(
+      [['(opening)', run.opening] as const, ...run.steps.map((s) => [s.id, s] as const)].map(([id, s]) => [
+        id,
+        (s?.storageChanges ?? []).map((c) => `${c.area} ${c.change} ${c.name ?? '*'} @ ${c.where}`)
+      ])
+    )
+    const json = JSON.stringify(changes)
+    expect(json.includes(SECRET), `the typed secret leaked into a storage key: ${json}`).toBe(false)
+    expect(json, 'values are never recorded').not.toMatch(/v4lue/)
+    const host = new URL(origin).hostname
+    expect(changes['(opening)'], `cookies earlier tests left in this browser are not the run's: ${json}`).toEqual([])
+    expect(changes.type, json).toEqual([])
+    // The click writes storage and a cookie at once; the response's cookie can land after the click returned.
+    expect([...changes.save, ...changes.saved].sort(), json).toEqual(
+      [
+        `local added cart @ ${origin}`,
+        `session added tab-\${secret.pw} @ ${origin}`,
+        `cookie added js @ ${host}/`,
+        `cookie added srv @ ${host}/`
+      ].sort()
+    )
+    expect([...changes.wipe, ...changes.wiped].sort(), json).toEqual([`cookie removed js @ ${host}/`, `local cleared * @ ${origin}`].sort())
+    // The next run starts from the jar as it is: srv (left by this run) is not added again.
+    const again = await replayFlow(client, parsed.flow, { sessionId, secret: (n) => (n === 'pw' ? SECRET : undefined) })
+    const srv = [again.opening, ...again.steps].flatMap((s) => s?.storageChanges ?? []).filter((c) => c.name === 'srv')
+    expect(srv, `srv existed before the second run and kept its value: ${JSON.stringify(srv)}`).toEqual([])
   }, 60_000)
 })

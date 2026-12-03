@@ -734,6 +734,19 @@ alone.
   shadow roots, and a `style` change that only toggles `-webkit-text-security`
   (Nawi's own masking of secret fields for its screenshots). `report.html` shows both under each step (up to 50 console
   messages per step).
+  Each step also has `storage_changes` (roadmap DT1d): the cookies and the
+  `localStorage`/`sessionStorage` keys it added, changed, removed or cleared,
+  each as `{ area: cookie|local|session, change, name, where }` (`where` is a
+  cookie's domain and path, a storage area's origin). Names only: values are
+  never written anywhere (a cookie's value is kept as a hash in memory, only to
+  see that it changed), and names pass the same scrub as the rest of the run.
+  Storage changes come from the browser's storage events; cookies from reading
+  the browser's cookie jar when each step begins, so cookies set by a response,
+  by script or by expiry all count, cookies the browser had before the run are
+  never reported as added, and only cookies of hosts the run's page loaded are
+  listed. Within a step one key's changes collapse (added then removed is
+  nothing); at most 20 keys per step (`storage_changes_dropped` counts the
+  rest). `report.html` writes them as one line under the step.
   With `--trace` (MCP `trace: true`) a browser run also records a performance
   trace (roadmap DT1b): `trace.json` in the record (named in run.json's
   `trace_json` and the reply), in the browser's own JSON trace format, so it
@@ -1252,10 +1265,10 @@ CDP selectors and the MCP projection/revision model.
   carries them (for example DC-4 sidecars written by another tool). Wiring the
   harvest into browser recordings, run records and the flow editor land as
   separate slices. Run records have the network (`network.har`, by step), the
-  console at all levels (`console.json`), DOM mutation counts per step and, on
-  request, a performance trace (`trace.json`), but not yet the rest of DT1's
-  DevTools-grade recording: coverage, accessibility tree, storage changes and an in-app
-  step timeline.
+  console at all levels (`console.json`), DOM mutation counts and cookie/storage
+  changes per step and, on request, a performance trace (`trace.json`), but not
+  yet the rest of DT1's DevTools-grade recording: coverage, accessibility tree,
+  IndexedDB/Cache Storage changes and an in-app step timeline.
 - **Video is playback-only in the editor.** `isVideo` gates off annotate, crop,
   copy and export (`src/renderer/components/EditorView.tsx:922-1146`), so a
   recording cannot be trimmed, shortened or re-exported without leaving the app.

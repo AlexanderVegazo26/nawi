@@ -39,6 +39,7 @@ import { sealValue } from '../sidecar/seal'
 import type { RedactionRule } from '@shared/settings'
 import type { ReplayClient } from './replay'
 import type { DomMutations } from './dom-mutations'
+import type { StorageChange } from './storage-changes'
 
 export const MAX_ENTRIES_PER_STEP = 20
 /** Requests a run's `network.har` keeps (roadmap DT1); the rest are counted in the log's comment. */
@@ -152,6 +153,13 @@ export interface StepEvidence {
   requests?: number
   /** Browser runs (roadmap DT1c): what the step changed in the main frame's DOM (see DomMutationCounter). */
   domMutations?: DomMutations
+  /**
+   * Browser runs (roadmap DT1d): cookies and localStorage/sessionStorage keys the step added, changed or removed (see
+   * StorageChangeTracker); names only, never values.
+   */
+  storageChanges?: StorageChange[]
+  /** Changed keys beyond the per-step cap, counted but not kept. */
+  storageChangesDropped?: number
   /** Main-frame URL after the step, scrubbed. */
   url?: string
 }

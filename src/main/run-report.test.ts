@@ -370,3 +370,36 @@ describe('toHtmlReport: console and DOM changes by step (roadmap DT1c)', () => {
   })
 })
 
+
+describe('toHtmlReport: storage changes by step (roadmap DT1d)', () => {
+  it('writes one escaped line per step naming each change, the opening\'s under the opening, and how many were not kept', () => {
+    const { record, assets } = build({
+      ...RUN,
+      opening: { storageChanges: [{ area: 'cookie', change: 'added', name: 'consent', where: 'shop.example/' }] },
+      steps: [
+        {
+          id: 's1',
+          action: 'click',
+          status: 'passed',
+          storageChanges: [
+            { area: 'local', change: 'changed', name: '<b>cart</b>', where: 'https://shop.example' },
+            { area: 'session', change: 'cleared', where: 'https://shop.example' },
+            { area: 'cookie', change: 'removed', name: 'sid', where: 'shop.example/' }
+          ],
+          storageChangesDropped: 2
+        },
+        { id: 's2', action: 'click', status: 'passed' }
+      ]
+    })
+    const html = toHtmlReport(record, assets)
+    const s1 = html.slice(html.indexOf('id="step-1"'), html.indexOf('id="step-2"'))
+    const s2 = html.slice(html.indexOf('id="step-2"'))
+    expect(html, 'key names never become markup').not.toContain('<b>cart</b>')
+    expect(s1).toContain(
+      'Storage: localStorage &lt;b&gt;cart&lt;/b&gt; changed (https://shop.example), sessionStorage cleared (https://shop.example), cookie sid removed (shop.example/), 2 more not kept'
+    )
+    expect(s2, 'a step that changed nothing has no storage line').not.toContain('Storage: ')
+    const opening = html.slice(html.indexOf('While opening the target'), html.indexOf('id="step-1"'))
+    expect(opening).toContain('Storage: cookie consent added (shop.example/)')
+  })
+})

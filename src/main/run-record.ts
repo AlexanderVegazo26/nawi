@@ -3,6 +3,7 @@ import { promises as fs } from 'node:fs'
 import { join } from 'node:path'
 import type { ConsoleCounts, ConsoleError, DeviceLogLine, FailedRequest, StepEvidence } from './replay/evidence'
 import type { DomMutations } from './replay/dom-mutations'
+import type { StorageChange } from './replay/storage-changes'
 import type { FlowRun, StepRun } from './replay/replay'
 import { anchorMissText } from './replay/visual-anchor'
 
@@ -103,6 +104,12 @@ export interface RecordedEvidence {
    * changes), counted until the next step began; `navigated` = a new document loaded, the counts are its own.
    */
   dom_mutations?: DomMutations
+  /**
+   * Browser runs (roadmap DT1d): cookies (`area: cookie`, `where` = domain + path) and localStorage/sessionStorage keys
+   * (`where` = origin) the step added, changed, removed or cleared; names only, never values.
+   */
+  storage_changes?: StorageChange[]
+  storage_changes_dropped?: number
 }
 
 export interface RecordedStep
@@ -189,7 +196,9 @@ function recordedEvidence(e: Omit<StepEvidence, 'url'>): RecordedEvidence {
     ...(e.failedRequestsDropped ? { failed_requests_dropped: e.failedRequestsDropped } : {}),
     ...(e.requests ? { requests: e.requests } : {}),
     ...(e.consoleCounts && Object.keys(e.consoleCounts).length > 0 ? { console_counts: e.consoleCounts } : {}),
-    ...(e.domMutations ? { dom_mutations: e.domMutations } : {})
+    ...(e.domMutations ? { dom_mutations: e.domMutations } : {}),
+    ...(e.storageChanges?.length ? { storage_changes: e.storageChanges } : {}),
+    ...(e.storageChangesDropped ? { storage_changes_dropped: e.storageChangesDropped } : {})
   }
 }
 
@@ -234,6 +243,8 @@ export function buildRunRecord(input: RunRecordInput): { record: RunRecord; asse
       requests,
       consoleCounts,
       domMutations,
+      storageChanges,
+      storageChangesDropped,
       url,
       ...rest
     } = step
@@ -249,7 +260,9 @@ export function buildRunRecord(input: RunRecordInput): { record: RunRecord; asse
         logcatDropped,
         requests,
         consoleCounts,
-        domMutations
+        domMutations,
+        storageChanges,
+        storageChangesDropped
       })
     }
     if (startedAt !== undefined) out.started_at = new Date(startedAt).toISOString()

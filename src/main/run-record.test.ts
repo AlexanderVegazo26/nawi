@@ -646,3 +646,29 @@ describe('buildRunRecord: console log and DOM changes (roadmap DT1c)', () => {
   })
 })
 
+
+describe('run record: storage changes by step (roadmap DT1d)', () => {
+  const changes = [
+    { area: 'cookie' as const, change: 'added' as const, name: 'sid', where: 'shop.example/' },
+    { area: 'local' as const, change: 'cleared' as const, where: 'https://shop.example' }
+  ]
+  const run: FlowRun = {
+    status: 'passed',
+    startedAt: T0,
+    durationMs: 300,
+    opening: { storageChanges: [{ area: 'session', change: 'added', name: 'tab', where: 'https://shop.example' }] },
+    steps: [
+      { id: 's1', action: 'click', status: 'passed', storageChanges: changes, storageChangesDropped: 4 },
+      { id: 's2', action: 'click', status: 'passed', storageChanges: [] }
+    ]
+  }
+
+  it('spells storage changes in snake_case on steps and the opening, and leaves empty lists out', () => {
+    const { record: r } = record(run)
+    expect(r.steps[0], JSON.stringify(r.steps[0])).toMatchObject({ storage_changes: changes, storage_changes_dropped: 4 })
+    expect('storageChanges' in r.steps[0] || 'storageChangesDropped' in r.steps[0], 'no camelCase keys in run.json').toBe(false)
+    expect('storage_changes' in r.steps[1], `an empty list is left out: ${JSON.stringify(r.steps[1])}`).toBe(false)
+    expect(r.opening).toEqual({ storage_changes: [{ area: 'session', change: 'added', name: 'tab', where: 'https://shop.example' }] })
+    expect(toJUnitXml(r), 'storage changes are not errors').not.toContain('system-err')
+  })
+})
