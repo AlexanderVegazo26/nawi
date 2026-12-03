@@ -1,0 +1,38 @@
+{
+ "authored": true,
+ "created": "2026-12-03",
+ "id": "P-0019",
+ "kind": "script",
+ "risk": "low",
+ "script": {
+  "args": [
+   "--arg1",
+   "--arg2",
+   "--arg3"
+  ],
+  "created": "2026-12-03",
+  "guards_errors": [],
+  "intent": "test",
+  "keywords": [
+   "test",
+   "vitest",
+   "grep"
+  ],
+  "last_verified": "2026-12-03",
+  "name": "test-vitest-grep",
+  "path": "scripts/test-vitest-grep.sh",
+  "purpose": "vitest run <PATH.ts> 2>&1 && grep -E <ST",
+  "replaces_patterns": [
+   "P-0019"
+  ],
+  "risk": "low",
+  "usage_count": 0
+ },
+ "targets": [
+  ".ai-ops/tests/scripts/test_test_vitest_grep.sh",
+  "scripts/test-vitest-grep.sh"
+ ],
+ "tests": [
+  ".ai-ops/tests/scripts/test_test_vitest_grep.sh"
+ ]
+}
