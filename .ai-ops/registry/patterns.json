@@ -2918,7 +2918,7 @@
    "1acdf155-c8e6-4a23-9446-672d7be516fa",
    "3ac283eb-8f16-40a4-aee4-0ec71d2ce56d",
    "7887e008-f875-41f8-8b2c-139832952026",
-   "85931362-7484-4465-bc96-43d7ba052772",
+   "<REDACTED:card>bc96-43d7ba052772",
    "8c9586ac-8b17-4ed7-9fa7-73b3875da999",
    "b2c479db-8466-4cb9-8f30-79b7dd908a29",
    "b64ffa0d-8800-4269-b300-f3fb18cae470",
@@ -3585,7 +3585,7 @@
    "7509d2b1-e130-41bb-9225-92c100509fe2",
    "818bd405-7f5d-4beb-842a-122fc3d9db96",
    "846dfeb5-eb7b-459e-9cca-1d2712d35873",
-   "85931362-7484-4465-bc96-43d7ba052772",
+   "<REDACTED:card>bc96-43d7ba052772",
    "af8c98ae-a5d5-499d-93e8-1508c3f14726",
    "c5a07054-9dbe-4753-9045-8b04b4f507f5",
    "dc97a774-2f4e-4781-acb7-d63538685e16"
@@ -5956,7 +5956,7 @@
    {
     "session": "921fced4-ab89-498b-80d1-57f0868a4d3a",
     "steps": [
-     "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; git add -A && git -c user.name=\"Alexander Vegazo\" -c user.email=avegazorodriguez@gmail.com commit -q -F - <<'EOF'\nperf(secrets): build each secret's pattern once per scrub, not once per string\n\nscrubStudy, scrubScreen and the live study's secret <RED"
+     "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; git add -A && git -c user.name=\"Alexander Vegazo\" -c user.email=avegazorodriguez@gmail.com commit -q -F - <<'EOF'\nperf(secrets): build each secret's pattern once per scrub, not once per string\n\nscrubStudy, scrubScreen and the live study's secret chec"
     ]
    },
    {

@@ -123,11 +123,11 @@
  },
  {
   "cause": "",
-  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; grep -rn \"sk_live\\|'sk'\" src/main/sidecar/*.test.ts | head -3; sed -i \"s/^const API_KEY_IN_PAGE = <REDACTED:secret>/\\/\\/ Built at runtime so the fixtu",
+  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; grep -rn \"sk_live\\|'sk'\" src/main/sidecar/*.test.ts | head -3; sed -i \"s/^const API_KEY_IN_PAGE = '<REDACTED:stripe_key>'/\\/\\/ Built at runtime so the",
   "count": 5,
   "error_sig_hash": "48b19544d93a",
   "error_sig_text": "fatal: needed a single revision",
-  "example": "Exit code 128\nsrc/main/sidecar/seal.test.ts:57:      'key sk_live_abcdefghij1234567890 used',\nsrc/main/sidecar/seal.test.ts:59:      'sk_live_abcdefgh … ction).\nconst API_KEY_IN_PAGE = ['sk', 'live', 'abcdefghijklmnopqrstuvwx'].join('_')\n\n      Tests  30 passed (30)\ntc 0\nfatal: Needed a single revis",
+  "example": "Exit code 128\nsrc/main/sidecar/seal.test.ts:57:      'key <REDACTED:stripe_key> used',\nsrc/main/sidecar/seal.test.ts:59:      '<REDACTED:stripe_key>'\n … ction).\nconst API_KEY_IN_PAGE = ['sk', 'live', 'abcdefghijklmnopqrstuvwx'].join('_')\n\n      Tests  30 passed (30)\ntc 0\nfatal: Needed a single revis",
   "first_seen": "2026-11-03T22:49:10.877Z",
   "fix_steps": [],
   "fix_trajectories": [
@@ -269,7 +269,7 @@
   "count": 3,
   "error_sig_hash": "a48a7d7735a9",
   "error_sig_text": "assertionerror: expected [ …(<n>) ] to deeply equal [ …(<n>) ]",
-  "example": "Exit code 1\n\n RUN  v5.0.5 ~/Documents/repos/personal/.repo-loop/wt/nawi\n\n ❯ src/main/mobile/record.test.ts (16 tests | 1 failed)  … ailed | 2 passed (3)\n      Tests  1 failed | 64 passed (65)\n   Start at  11:16:31\n   Duration  1.41s (tests 73%, import 14%, transform 12%, worker 1%)",
+  "example": "Exit code 1\n\n RUN  v5.0.5 ~/Documents/repos/personal/.repo-loop/wt/nawi\n\n ❯ src/main/mobile/record.test.ts (16 tests | 1 failed) 77ms\n   ❯ flowFromAnd … ailed | 2 passed (3)\n      Tests  1 failed | 64 passed (65)\n   Start at  11:16:31\n   Duration  1.41s (tests 73%, import 14%, transform 12%, worker ",
   "first_seen": "2026-11-08T15:16:30.038Z",
   "fix_steps": [],
   "fix_trajectories": [
@@ -442,7 +442,7 @@
   "count": 2,
   "error_sig_hash": "bc927330ba14",
   "error_sig_text": "error: transform failed with <n> error:",
-  "example": "Exit code 2\n61:    await client.send('Runtime.evaluate', { expression: 'performance.mark('m1');document.getElementById(\\\"b\\\").click();performance.meas … nsform failed with 1 error:\n      Tests  no tests\nugrep: warning: ~/.cache/loop-tmp/zz-trace-probe.out: No such file or directory",
+  "example": "Exit code 2\n61:    await client.send('Runtime.evaluate', { expression: 'performance.mark('m1');document.getElementById(\\\"b\\\").click();performance.meas … .test.ts ]\nError: Transform failed with 1 error:\n      Tests  no tests\nugrep: warning: ~/.cache/loop-tmp/zz-trace-probe.out: No such file or direct",
   "first_seen": "2026-11-03T17:18:01.868Z",
   "fix_steps": [],
   "fix_trajectories": [
@@ -600,7 +600,7 @@
   "count": 2,
   "error_sig_hash": "219eb768057c",
   "error_sig_text": "assertionerror: {",
-  "example": "Exit code 1\nAssertionError: {\n \"steps\": [\n  {\n   \"id\": \"del\",\n   \"action\": \"click\",\n   \"status\": \"passed\",\n   \"startedAt\": <REDACTED:card>,\n   \"matched\" … nts/repos/personal/.repo-loop/wt/nawi/src/main/replay/__fixtures__/anchor.html?cover\"\n  }\n ]\n}: expected 'passed' to be 'failed' // Object.is equ",
+  "example": "Exit code 1\nAssertionError: {\n \"steps\": [\n  {\n   \"id\": \"del\",\n   \"action\": \"click\",\n   \"status\": \"passed\",\n   \"startedAt\": <REDACTED:card>,\n   \"matche … nts/repos/personal/.repo-loop/wt/nawi/src/main/replay/__fixtures__/anchor.html?cover\"\n  }\n ]\n}: expected 'passed' to be 'failed' // Object.is equal",
   "first_seen": "2026-11-06T22:53:05.628Z",
   "fix_steps": [],
   "fix_trajectories": [
