@@ -61,3 +61,4 @@ docs/playwright-release-notes-js.md
 .ai-ops/data/
 .ai-ops/backups/
 .ai-ops/**/__pycache__/
+.commandcode/settings.json

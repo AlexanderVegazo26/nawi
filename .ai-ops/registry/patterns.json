@@ -1981,78 +1981,6 @@
   "action": "skill",
   "class": "J",
   "error_sigs": [],
-  "est_tokens_saved_30d": 23174,
-  "exact_variants": 18,
-  "examples": [
-   {
-    "session": "241c5219-812e-44d3-93c5-3c19f7101c67",
-    "steps": [
-     "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; python3 - <<'EOF'\np='src/main/index.ts'; s=open(p).read()\ndef rep(old,new):\n    global s\n    assert s.count(old)==1, old[:60]\n    s=s.replace(old,new)\nrep(\"import { startMcpServer, type McpServerHandle } from './mcp/server'\\n\",\n\"import { startMcpServ"
-    ]
-   },
-   {
-    "session": "241c5219-812e-44d3-93c5-3c19f7101c67",
-    "steps": [
-     "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; python3 - <<'EOF'\np='README.md'; s=open(p).read()\nold=\"\"\"It **will not start the app for you** — a shell command silently opening a GUI\nis a surprise nobody consented to. That refusal is inherited from the MCP bridge.\n\"\"\"\nnew=\"\"\"It **will not start t"
-    ]
-   },
-   {
-    "session": "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
-    "steps": [
-     "python3 - <<'EOF'\np='src/main/replay/replay.ts'\ns=open(p).read()\ndef rep(a,b,count=1):\n    global s\n    assert s.count(a)==count, (a, s.count(a))\n    s=s.replace(a,b)\nrep(\"\"\"import { EvidenceCollector, type StepEvidence } from './evidence'\n\"\"\",\"\"\"import { EvidenceCollector, type StepEvidence } from "
-    ]
-   }
-  ],
-  "family": "bash:python3 - <<<HEREDOC>",
-  "freq_30d": 9.0,
-  "hash": "531872f0f47e",
-  "id": "P-0023",
-  "intents": [
-   "run"
-  ],
-  "key": "bash:python3 - <<<HEREDOC>",
-  "kind": "hot",
-  "last_ts": 1796278532.406,
-  "median_duration_ms": 246,
-  "median_output_bytes": 0,
-  "median_tokens": 2861,
-  "n_actions": 1,
-  "n_sessions": 11,
-  "n_subs": 1,
-  "occurrences": 18,
-  "priority": 6952,
-  "repeated_errors": [],
-  "risk": "low",
-  "sessions": [
-   "241c5219-812e-44d3-93c5-3c19f7101c67",
-   "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
-   "41b5dcea-93e7-4bde-a48e-2e69ff64866a",
-   "54c0d1e5-c596-4b2c-b8a3-296b2073f58b",
-   "767c7248-9fe2-4290-995f-37c9667392d3",
-   "8184b819-35d8-4f2b-82df-420b78bdf819",
-   "a61d0b36-ec39-4542-84d7-e2ea870ff860",
-   "c30ec364-0e6b-4369-a499-95b5e040ebf9",
-   "cc5e52c9-687e-45ae-8ad1-9115432903b9",
-   "df114cfa-d700-496d-a2a6-adcdd0bfb18d",
-   "fadff859-78cc-42e5-be68-d028bac7874b"
-  ],
-  "sig_variants": 1,
-  "status": "candidate",
-  "steps": [
-   "bash:python3 - <<<HEREDOC>"
-  ],
-  "success_rate": 1.0,
-  "updated": "2026-12-03",
-  "variants": [
-   "bash:python3 - <<<HEREDOC>"
-  ],
-  "varying_slots": {},
-  "view": "single"
- },
- {
-  "action": "skill",
-  "class": "J",
-  "error_sigs": [],
   "est_tokens_saved_30d": 22445,
   "exact_variants": 18,
   "examples": [
@@ -2210,6 +2138,79 @@
    ]
   },
   "view": "full"
+ },
+ {
+  "action": "skill",
+  "class": "J",
+  "error_sigs": [],
+  "est_tokens_saved_30d": 21590,
+  "exact_variants": 22,
+  "examples": [
+   {
+    "session": "241c5219-812e-44d3-93c5-3c19f7101c67",
+    "steps": [
+     "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; python3 - <<'EOF'\np='src/main/index.ts'; s=open(p).read()\ndef rep(old,new):\n    global s\n    assert s.count(old)==1, old[:60]\n    s=s.replace(old,new)\nrep(\"import { startMcpServer, type McpServerHandle } from './mcp/server'\\n\",\n\"import { startMcpServ"
+    ]
+   },
+   {
+    "session": "241c5219-812e-44d3-93c5-3c19f7101c67",
+    "steps": [
+     "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; python3 - <<'EOF'\np='README.md'; s=open(p).read()\nold=\"\"\"It **will not start the app for you** — a shell command silently opening a GUI\nis a surprise nobody consented to. That refusal is inherited from the MCP bridge.\n\"\"\"\nnew=\"\"\"It **will not start t"
+    ]
+   },
+   {
+    "session": "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
+    "steps": [
+     "python3 - <<'EOF'\np='src/main/replay/replay.ts'\ns=open(p).read()\ndef rep(a,b,count=1):\n    global s\n    assert s.count(a)==count, (a, s.count(a))\n    s=s.replace(a,b)\nrep(\"\"\"import { EvidenceCollector, type StepEvidence } from './evidence'\n\"\"\",\"\"\"import { EvidenceCollector, type StepEvidence } from "
+    ]
+   }
+  ],
+  "family": "bash:python3 - <<<HEREDOC>",
+  "freq_30d": 11.5,
+  "hash": "531872f0f47e",
+  "id": "P-0023",
+  "intents": [
+   "run"
+  ],
+  "key": "bash:python3 - <<<HEREDOC>",
+  "kind": "hot",
+  "last_ts": 1796278532.406,
+  "median_duration_ms": 253,
+  "median_output_bytes": 0,
+  "median_tokens": 2086,
+  "n_actions": 1,
+  "n_sessions": 12,
+  "n_subs": 1,
+  "occurrences": 23,
+  "priority": 6198,
+  "repeated_errors": [],
+  "risk": "low",
+  "sessions": [
+   "241c5219-812e-44d3-93c5-3c19f7101c67",
+   "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
+   "41b5dcea-93e7-4bde-a48e-2e69ff64866a",
+   "54c0d1e5-c596-4b2c-b8a3-296b2073f58b",
+   "767c7248-9fe2-4290-995f-37c9667392d3",
+   "8184b819-35d8-4f2b-82df-420b78bdf819",
+   "a61d0b36-ec39-4542-84d7-e2ea870ff860",
+   "c30ec364-0e6b-4369-a499-95b5e040ebf9",
+   "cc5e52c9-687e-45ae-8ad1-9115432903b9",
+   "df114cfa-d700-496d-a2a6-adcdd0bfb18d",
+   "fadff859-78cc-42e5-be68-d028bac7874b",
+   "hermes:20261002_185929_9acbf6d7"
+  ],
+  "sig_variants": 1,
+  "status": "candidate",
+  "steps": [
+   "bash:python3 - <<<HEREDOC>"
+  ],
+  "success_rate": 0.957,
+  "updated": "2026-12-03",
+  "variants": [
+   "bash:python3 - <<<HEREDOC>"
+  ],
+  "varying_slots": {},
+  "view": "single"
  },
  {
   "action": "skill",
@@ -6016,6 +6017,67 @@
    ]
   },
   "view": "single"
+ },
+ {
+  "action": "skill",
+  "class": "J",
+  "error_sigs": [],
+  "est_tokens_saved_30d": 6179,
+  "exact_variants": 4,
+  "examples": [
+   {
+    "session": "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
+    "steps": [
+     "python3 - <<'EOF'\np='src/main/replay/replay.ts'\ns=open(p).read()\ndef rep(a,b,count=1):\n    global s\n    assert s.count(a)==count, (a, s.count(a))\n    s=s.replace(a,b)\nrep(\"\"\"import { EvidenceCollector, type StepEvidence } from './evidence'\n\"\"\",\"\"\"import { EvidenceCollector, type StepEvidence } from ",
+     "python3 - <<'EOF'\np='src/main/replay/replay.ts'\ns=open(p).read()\ndef rep(a,b,count=1):\n    global s\n    assert s.count(a)==count, (a, s.count(a))\n    s=s.replace(a,b)\nrep(\"\"\"function missesOf(answer: PageAnswer | null, selectors: Selector[]): LocatorMiss[] {\n  return (answer?.tried ?? []).map((t) =>"
+    ]
+   },
+   {
+    "session": "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
+    "steps": [
+     "python3 - <<'EOF'\np='src/main/replay/visual-anchor.ts'\ns=open(p).read()\ndef rep(a,b):\n    global s\n    assert s.count(a)==1,a\n    s=s.replace(a,b)\nrep(\"\"\" * difference), and the best few distinct candidates are refined at full\n * resolution. A match must be close (`MAX_MEAN_DIFF`) and unique: a seco",
+     "python3 - <<'EOF'\np='src/main/replay/visual-anchor.ts'\ns=open(p).read()\na=\"\"\"/** The mean absolute difference of the worst BLOCK x BLOCK block (edge blocks partial) of `crop` placed at (x, y). */\nfunction worstBlockDiff(screen: Gray, crop: Gray, x: number, y: number): number {\n  let worst = 0\n  for "
+    ]
+   },
+   {
+    "session": "hermes:20261002_185929_9acbf6d7",
+    "steps": [
+     "python3 - << 'PYEOF'\nimport re, html as h\nraw = open('/tmp/pw2.html', encoding='utf-8', errors='ignore').read()\nanchors = [m.start() for m in re.finditer(r'id=\"version-16\\d\"', raw)]\nanchors.sort()\nprint(\"version anchors found:\", len(anchors))\nprev = None\nfor a in anchors:\n    nxt = anchors[anchors.i",
+     "python3 - << 'PYEOF'\nimport re, html as h\nraw = open('/tmp/pw2.html', encoding='utf-8', errors='ignore').read()\nanchors = [m.start() for m in re.finditer(r'id=\"version-16\\d\"', raw)]\nanchors.sort()\nprint(\"version anchors found:\", len(anchors))\nprev = None\nfor a in anchors:\n    nxt = anchors[anchors.i"
+    ]
+   }
+  ],
+  "freq_30d": 2.0,
+  "hash": "c9ef80ee8b6e",
+  "id": "P-0076",
+  "intents": [
+   "run"
+  ],
+  "key": "bash:python3 - <<<HEREDOC> ⟶ bash:python3 - <<<HEREDOC>",
+  "kind": "sequence",
+  "last_ts": 1794112605.2204149,
+  "median_duration_ms": 696,
+  "median_tokens": 3433,
+  "n_actions": 2,
+  "n_sessions": 2,
+  "n_subs": 2,
+  "occurrences": 4,
+  "priority": 1390,
+  "repeated_errors": [],
+  "risk": "low",
+  "sessions": [
+   "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
+   "hermes:20261002_185929_9acbf6d7"
+  ],
+  "status": "candidate",
+  "steps": [
+   "bash:python3 - <<<HEREDOC>",
+   "bash:python3 - <<<HEREDOC>"
+  ],
+  "success_rate": 0.75,
+  "updated": "2026-12-03",
+  "varying_slots": {},
+  "view": "full"
  },
  {
   "action": "skill",
