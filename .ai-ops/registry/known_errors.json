@@ -1,0 +1,917 @@
+[
+ {
+  "cause": "",
+  "command_example": "git status --short | head -50; git log --oneline -5; git rev-parse --abbrev-ref @{upstream} 2>&1",
+  "count": 17,
+  "error_sig_hash": "4d64839c19ba",
+  "error_sig_text": "fatal: head does not point to a branch",
+  "example": "Exit code 128\n M README.md\n M docs/schemas/mobile-profile.v1.schema.json\n M src/cli/mobile.test.ts\n M src/cli/mobile.ts\n M src/main/mcp/tools.mobile.t … \na52664a feat(mobile): inspect_apk names the app's UI framework and how to read its screen (roadmap M2, part 1)\nfatal: HEAD does not point to a bra",
+  "first_seen": "2026-11-03T04:21:33.532Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 4,
+    "steps": [
+     "bash:git diff HEAD --stat && git diff HEAD -- <PATH.ts>…"
+    ]
+   },
+   {
+    "count": 2,
+    "steps": [
+     "bash:git diff HEAD --stat && git diff HEAD -- <PATH.ts>… && cat <PATH.ts>"
+    ]
+   },
+   {
+    "count": 2,
+    "steps": [
+     "bash:git diff HEAD"
+    ]
+   }
+  ],
+  "id": "KE-001",
+  "intent": "git",
+  "last_seen": "2026-11-14T06:23:41.924Z",
+  "n_sessions": 17,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "086dbfd6-6127-43b5-bb3a-929529ae5fd8",
+   "1a4d63d9-3c2b-4924-9c94-98c25ca75d92",
+   "241c5219-812e-44d3-93c5-3c19f7101c67",
+   "2ba9d82f-d687-4b21-8dc1-fc53efe14080",
+   "2d797bc3-5545-4146-af4d-78abf128595b",
+   "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
+   "40d82937-e58d-40ab-8ae3-0ae10c637456",
+   "599f9f9f-5dde-48ca-b45a-5f1d202603f3",
+   "5bf547d3-18e8-4027-8342-189ec57f6e71",
+   "5dd86ddb-b9c7-46c3-a449-9977d0dde74b",
+   "70baa819-66e3-4e93-8e0a-4c42f5cb4b47",
+   "8184b819-35d8-4f2b-82df-420b78bdf819",
+   "846dfeb5-eb7b-459e-9cca-1d2712d35873",
+   "a61d0b36-ec39-4542-84d7-e2ea870ff860",
+   "b058e9e3-86c7-4edb-a611-0244fff5a73b",
+   "ec71aa98-a38d-4871-97f2-15068a463a32",
+   "f2d0b2b1-c5ea-4007-9349-9b9e25838acf"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; source ../../bin/common.sh >/dev/null 2>&1; node -v; ls node_modules >/dev/null 2>&1 || npm-ci-safe >/tmp/nawi-ci.log 2>&1; echo ci=$?; mkdir -p /tmp/",
+  "count": 17,
+  "error_sig_hash": "9eba135dbc32",
+  "error_sig_text": "no such file or directory",
+  "example": "Exit code 1\nv26.13.0\nci=0\n/bin/bash: line 1: src/mcp/zz-probe.test.ts: No such file or directory",
+  "first_seen": "2026-11-01T17:09:33.417Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:ls <PATH> && grep -E <STR> && node -e <STR>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:ls <PATH>… 2>&1 && vitest run <PATH.ts>… 2>&1 && tail <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:gh pr checks <N> -R <PATH> --watch --interval <N> <PATH.txt> 2>&1 && echo exit=<V> >> <PATH.txt>"
+    ]
+   }
+  ],
+  "id": "KE-002",
+  "intent": "test",
+  "last_seen": "2026-11-14T01:56:21.805Z",
+  "n_sessions": 15,
+  "prevention": "",
+  "recovery_rate": 0.35,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "086dbfd6-6127-43b5-bb3a-929529ae5fd8",
+   "263776c9-3abd-4ded-adce-61466e16d0b9",
+   "2d797bc3-5545-4146-af4d-78abf128595b",
+   "4b67c11a-4fb8-4f9e-ae55-68ffa84b903f",
+   "4b9c418d-2e02-4686-87dd-f75b4230daa4",
+   "82be44a9-f58c-40b0-9294-e0fba1935190",
+   "838ee3be-b8d5-4fd2-bbb1-d3f6147c339c",
+   "8411f295-0639-4612-a7ab-9520aeeb5f17",
+   "845a0973-ae42-4b43-9d8d-c1d435e41522",
+   "846dfeb5-eb7b-459e-9cca-1d2712d35873",
+   "c5a07054-9dbe-4753-9045-8b04b4f507f5",
+   "df114cfa-d700-496d-a2a6-adcdd0bfb18d",
+   "e50d351a-5126-44c9-b9bb-5befca6d8458",
+   "f69346bf-5a67-48a7-b0f9-a16e552895ff",
+   "fd43805a-aba6-428f-8f0d-0451b239420d"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; grep -rn \"sk_live\\|'sk'\" src/main/sidecar/*.test.ts | head -3; sed -i \"s/^const API_KEY_IN_PAGE = <REDACTED:secret>/\\/\\/ Built at runtime so the fixtu",
+  "count": 5,
+  "error_sig_hash": "48b19544d93a",
+  "error_sig_text": "fatal: needed a single revision",
+  "example": "Exit code 128\nsrc/main/sidecar/seal.test.ts:57:      'key sk_live_abcdefghij1234567890 used',\nsrc/main/sidecar/seal.test.ts:59:      'sk_live_abcdefgh … ction).\nconst API_KEY_IN_PAGE = ['sk', 'live', 'abcdefghijklmnopqrstuvwx'].join('_')\n\n      Tests  30 passed (30)\ntc 0\nfatal: Needed a single revis",
+  "first_seen": "2026-11-03T22:49:10.877Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:git rev-parse --short <PATH> && git rev-parse --short HEAD"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:git status --short && head <N> && git log --oneline <N> && git rev-parse --abbrev-ref @{upstream} 2>&1 && git diff @{upstream}...HEAD --stat 2>&1 && tail <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:git rev-parse --short <PATH> && git rev-parse --short HEAD && git status && head <N>"
+    ]
+   }
+  ],
+  "id": "KE-009",
+  "intent": "test",
+  "last_seen": "2026-11-14T02:09:42.177Z",
+  "n_sessions": 5,
+  "prevention": "",
+  "recovery_rate": 0.8,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "4b67c11a-4fb8-4f9e-ae55-68ffa84b903f",
+   "58d2ef78-74e9-4e40-bc08-9ebe2b1b186e",
+   "846dfeb5-eb7b-459e-9cca-1d2712d35873",
+   "a2e57bab-d741-4796-b19f-a05a58ef6989",
+   "ec71aa98-a38d-4871-97f2-15068a463a32"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "source ~/Documents/repos/personal/.repo-loop/bin/common.sh >/dev/null 2>&1; cd ~/Documents/repos/personal/.repo-loop/wt/nawi; npx vitest run src/cli/ 2>&1 | grep -E \"FAIL|Error|error\" | head -10",
+  "count": 4,
+  "error_sig_hash": "73e8258bee4c",
+  "error_sig_text": "vitest: exit code 1",
+  "example": "Exit code 1",
+  "first_seen": "2026-11-05T21:44:48.436Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -A6 <STR> && cut -c1-600",
+     "bash:vitest run <PATH.ts> -t <STR> > <PATH.log> 2>&1 && grep -n <STR> <PATH.log> && cut -c1-500 && head <N>",
+     "bash:NAWI_DBG=<V> cp <PATH.ts>… && python3 - <<<HEREDOC> && vitest run <PATH.ts> > <PATH.log> 2>&1 && grep <STR> <PATH.log> && cat <PATH.json> && file <PATH.png>…"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:vitest run <PATH.ts> -t <STR> > <PATH.log> 2>&1 && grep -n <STR> <PATH.log> && cut -c1-500 && head <N>",
+     "bash:NAWI_DBG=<V> cp <PATH.ts>… && python3 - <<<HEREDOC> && vitest run <PATH.ts> > <PATH.log> 2>&1 && grep <STR> <PATH.log> && cat <PATH.json> && file <PATH.png>…"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:NAWI_DBG=<V> cp <PATH.ts>… && python3 - <<<HEREDOC> && vitest run <PATH.ts> > <PATH.log> 2>&1 && grep <STR> <PATH.log> && cat <PATH.json> && file <PATH.png>…"
+    ]
+   }
+  ],
+  "id": "KE-008",
+  "intent": "test",
+  "last_seen": "2026-11-06T22:53:53.586Z",
+  "n_sessions": 2,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "36c57333-e89e-4b9d-a0a9-9b708f3db11e",
+   "dc97a774-2f4e-4781-acb7-d63538685e16"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "source bin/common.sh >/dev/null 2>&1; cd ~/Documents/repos/personal/.repo-loop/wt/nawi && node -v && (npm-ci-safe > /tmp/nawi-ci.log 2>&1; echo ci=$?) && tail -3 /tmp/nawi-ci.log && npm audit --json 2",
+  "count": 3,
+  "error_sig_hash": "bf5c35716782",
+  "error_sig_text": "node: exit code 1: v26.<n>",
+  "example": "Exit code 1\nv26.13.0\nci=0\n125 packages have verified attestations\n(use --json --include-attestations to view attestation details)\n\n{ info: 0, low: 0,  … ilder\",\"version\":\"20.23.1\",\"isSemVerMajor\":true}\ntemp moderate >=0.8.4 [\"rimraf\"] {\"name\":\"electron-builder\",\"version\":\"20.23.1\",\"isSemVerMajor\":tr",
+  "first_seen": "2026-11-04T01:09:23.104Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:cut=<V> -u -d <STR> +%Y-%m-%dT%H:%M:%SZ) && echo cut=<V> && for p in <PATH>… playwright <PATH> tailwindcss <PATH>… electron jsdom vite vitest electron-builder electron-updater && do npm view $p time --json <PATH> && python3 -c <STR> && done"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:node -e <STR> && npm view minimatch time --json && node -e <STR> && tail <N> && date -u"
+    ]
+   }
+  ],
+  "id": "KE-003",
+  "intent": "run",
+  "last_seen": "2026-11-08T02:39:55.670Z",
+  "n_sessions": 3,
+  "prevention": "",
+  "recovery_rate": 0.67,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "1acdf155-c8e6-4a23-9446-672d7be516fa",
+   "78e8905f-e65f-4761-8d3a-96f757b7ac6c",
+   "828b6a3a-3c2e-4748-b813-1b90807bb156"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; python3 - <<'EOF'\np='src/main/mobile/record.test.ts'; s=open(p).read()\ns=s.replace(\"\"\"toEqual(['A tap at (700, 600) on \"Settings\" is not recorded: no ",
+  "count": 3,
+  "error_sig_hash": "a48a7d7735a9",
+  "error_sig_text": "assertionerror: expected [ …(<n>) ] to deeply equal [ …(<n>) ]",
+  "example": "Exit code 1\n\n RUN  v5.0.5 ~/Documents/repos/personal/.repo-loop/wt/nawi\n\n ❯ src/main/mobile/record.test.ts (16 tests | 1 failed)  … ailed | 2 passed (3)\n      Tests  1 failed | 64 passed (65)\n   Start at  11:16:31\n   Duration  1.41s (tests 73%, import 14%, transform 12%, worker 1%)",
+  "first_seen": "2026-11-08T15:16:30.038Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:sed -i <STR> <PATH.ts> && sed -n <N> <PATH.ts> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -B5 -A25 <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -B5 -A30 <STR> && head <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:TRACE=<V> sed -i <STR> <PATH.ts> && cd <PATH> && for t in <STR> <STR> && do echo <STR> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && head <N> && done",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && for i in <N> <N> <N> && do npx vitest run <PATH.ts> --sequence.shuffle 2>&1 && grep -E <STR> && done"
+    ]
+   }
+  ],
+  "id": "KE-005",
+  "intent": "test",
+  "last_seen": "2026-11-13T14:46:22.494Z",
+  "n_sessions": 3,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "2864e17d-05b5-43e4-8934-e957ae633ac3",
+   "4ee13b3d-b09a-4832-8ab9-0a9265cc2f44",
+   "c30ec364-0e6b-4369-a499-95b5e040ebf9"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; python3 - <<'EOF'\np='src/main/replay/__fixtures__/app.html'\ns=open(p).read()\na=\"\"\"  <a id=\"next\" href=\"page2.html\">Next page</a>\"\"\"\nb=\"\"\"  <a id=\"next",
+  "count": 3,
+  "error_sig_hash": "752aeea5cabe",
+  "error_sig_text": "assertionerror: expected <str> to be <str> <path> object.is equality",
+  "example": "Exit code 1\n     × never lets a secret into the run record in any form (raw, JSON-escaped, URL-encoded, whitespace-folded) 265ms\n⎯⎯⎯⎯⎯⎯⎯ Failed Tests  … t \"pw:odd\\\"pass\\\\word & more\"\"\n    234|     expect(run.steps[2].error).toBe('assertion failed after 200 ms: ex…\n      Tests  1 failed | 35 passed (",
+  "first_seen": "2026-11-01T23:51:30.707Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:A=adb -s emulator-5560 && pos() { $A shell <STR> && python3 -I <PATH.py> <STR> && } && $A shell am start -W -S -a android.settings.SETTINGS <PATH> && pos scr <STR> Apps && $A shell input swipe <N> <N> <N> <N> <N> && echo after && pos <STR> Apps && $A shell input swipe <N> <N> <N> <N> <N> && echo after2 && pos <STR> Apps",
+     "edit:src/main/*.ts",
+     "edit:src/main/*.ts",
+     "bash:grep -n <STR> -A8 <PATH.ts> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && vitest run <PATH.ts> 2>&1 && grep -E <STR>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:sed -i <STR> <PATH.ts> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:python3 - <<<HEREDOC> && sed -n <STR> <PATH.ts>"
+    ]
+   }
+  ],
+  "id": "KE-010",
+  "intent": "test",
+  "last_seen": "2026-11-09T00:47:04.688Z",
+  "n_sessions": 3,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "4e06baf6-d9b8-476c-9573-23efebafd396",
+   "4ee13b3d-b09a-4832-8ab9-0a9265cc2f44",
+   "e50d351a-5126-44c9-b9bb-5befca6d8458"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "ls CLAUDE.md CLAUDE.local.md src/CLAUDE.md src/main/CLAUDE.md src/cli/CLAUDE.md AGENTS.md 2>/dev/null; ls ~/Documents/repos/personal/CLAUDE.md ~/Documents/repos/personal/.repo-loop/CLAUDE.md 2>/dev/nu",
+  "count": 3,
+  "error_sig_hash": "ecbed8f1a244",
+  "error_sig_text": "ls: exit code 2",
+  "example": "Exit code 2",
+  "first_seen": "2026-11-02T04:51:33.016Z",
+  "fix_steps": [],
+  "fix_trajectories": [],
+  "id": "KE-015",
+  "intent": "search",
+  "last_seen": "2026-11-14T06:26:48.405Z",
+  "n_sessions": 3,
+  "prevention": "",
+  "recovery_rate": 0.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "58d2ef78-74e9-4e40-bc08-9ebe2b1b186e",
+   "599f9f9f-5dde-48ca-b45a-5f1d202603f3",
+   "6fec9de7-02f2-431f-a534-873e76a777c5"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "write:src/main/replay/dom-mutations.test.ts",
+  "count": 2,
+  "error_sig_hash": "a42a17a7395b",
+  "error_sig_text": "<tool_use_error>file has been modified since read, either by the user or by a linter. read it again before attempting to write it.<<path>>",
+  "example": "",
+  "first_seen": "2026-11-06T07:19:42.732Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:echo noop",
+     "write:src/main/*.ts"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "write:src/main/*.ts"
+    ]
+   }
+  ],
+  "id": "KE-004",
+  "intent": "write",
+  "last_seen": "2026-11-14T06:29:50.700Z",
+  "n_sessions": 2,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "263776c9-3abd-4ded-adce-61466e16d0b9",
+   "599f9f9f-5dde-48ca-b45a-5f1d202603f3"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Write"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "python3 - <<'EOF'\nimport re\np='src/main/replay/zz-trace-probe.test.ts'\ns=open(p).read()\ns=s.replace(\"\"\"document.getElementById(\"b\").click()\"\"\",\"\"\"performance.mark('m1');document.getElementById(\\\\\"b\\\\\"",
+  "count": 2,
+  "error_sig_hash": "bc927330ba14",
+  "error_sig_text": "error: transform failed with <n> error:",
+  "example": "Exit code 2\n61:    await client.send('Runtime.evaluate', { expression: 'performance.mark('m1');document.getElementById(\\\"b\\\").click();performance.meas … nsform failed with 1 error:\n      Tests  no tests\nugrep: warning: ~/.cache/loop-tmp/zz-trace-probe.out: No such file or directory",
+  "first_seen": "2026-11-03T17:18:01.868Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:cat > <PATH.ts> <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "edit:src/main/*.ts",
+     "bash:rm -f <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && grep <STR> <PATH>"
+    ]
+   }
+  ],
+  "id": "KE-006",
+  "intent": "test",
+  "last_seen": "2026-11-14T01:41:59.493Z",
+  "n_sessions": 2,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "2bce2050-b14a-49e1-9f57-4d1b7ac32ed9",
+   "4b67c11a-4fb8-4f9e-ae55-68ffa84b903f"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; cat > /tmp/nawi-edit11.py <<'PY'\ndef rep(s,old,new):\n    assert s.count(old)==1,(old,s.count(old))\n    return s.replace(old,new)\np='src/main/replay/ev",
+  "count": 2,
+  "error_sig_hash": "96828bec8b9e",
+  "error_sig_text": "error ts2345: argument of type <str> is not assignable to parameter of type <str>.",
+  "example": "Exit code 1\nsrc/main/replay/dom-mutations.test.ts(172,40): error TS2345: Argument of type '{ send: () => Promise<{}>; }' is not assignable to paramete … Promise<T>'.\n      Type '{}' is not assignable to type 'T'.\n        'T' could be instantiated with an arbitrary type which could be unrelated to '{",
+  "first_seen": "2026-11-08T18:45:08.019Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:sed -i <STR> <PATH.ts> && cd <PATH> && tsc --noEmit --pretty false -p <PATH.json> 2>&1 && head <N> && eslint --version <PATH> && ls eslint.config.* <PATH.json>… && grep -n <STR> <PATH.yml> && head",
+     "write:src/main/*.ts",
+     "bash:vitest run <PATH.ts>… 2>&1 && grep -v <STR> && tail <N>",
+     "bash:vitest run <PATH.ts> 2>&1 && grep -B3 -A30 <PATH> && head <N>",
+     "bash:vitest run <PATH.ts> 2>&1 && grep -A40 <STR> && head <N>",
+     "bash:TRACE=<V> python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && grep -v <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:sed -i <STR> <PATH.ts> && tsc --noEmit --pretty false -p <PATH.json> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   }
+  ],
+  "id": "KE-011",
+  "intent": "test",
+  "last_seen": "2026-11-14T06:18:21.526Z",
+  "n_sessions": 2,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "4ee13b3d-b09a-4832-8ab9-0a9265cc2f44",
+   "599f9f9f-5dde-48ca-b45a-5f1d202603f3"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "ls CLAUDE.md AGENTS.md src/CLAUDE.md src/main/CLAUDE.md src/main/mobile/CLAUDE.md 2>/dev/null; test -f CLAUDE.md && cat CLAUDE.md | head -120",
+  "count": 2,
+  "error_sig_hash": "d86dd42f3139",
+  "error_sig_text": "ls: exit code 1",
+  "example": "Exit code 1",
+  "first_seen": "2026-11-04T08:01:36.786Z",
+  "fix_steps": [],
+  "fix_trajectories": [],
+  "id": "KE-016",
+  "intent": "read",
+  "last_seen": "2026-11-08T05:49:27.990Z",
+  "n_sessions": 2,
+  "prevention": "",
+  "recovery_rate": 0.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "5dd86ddb-b9c7-46c3-a449-9977d0dde74b",
+   "e6c3c9ed-89e2-49c6-8873-3399a9364f7a"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "mkdir -p /tmp/nawi-art && cd /tmp/nawi-art && rm -rf * && gh run download 41165882938 -R AlexanderVegazo26/nawi -n playwright-report-ubuntu-latest -D . 2>&1; find . -type f | head; find . -name \"*.md\"",
+  "count": 2,
+  "error_sig_hash": "a2b2750aa531",
+  "error_sig_text": "cannot resolve, such as a shell variable that, if unset or empty, turns this into <str> or <str>. only a person may approve such a removal, and no person did (t",
+  "example": "Permission for this command was denied by a built-in Claude Code safety check, not by the user. The check stops removals that can delete far more than … download 41165882938 -R AlexanderVegazo26/nawi -n playwright-report-ubuntu-latest -D . 2>&1; find . -type f, head; find . -name \"*.md\" -exec cat {}",
+  "first_seen": "2026-10-31T04:10:46.825Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:git push -q origin HEAD:main && git fetch -q origin && git rev-parse HEAD <PATH> && emulator-down.sh 2>&1 && tail <N> && cat <PATH>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:D=<V> -d <PATH> && gh run download <N> -R <PATH> -n playwright-report-ubuntu-latest -D $D 2>&1 && find $D -type f && head && echo $D"
+    ]
+   }
+  ],
+  "id": "KE-018",
+  "intent": "git",
+  "last_seen": "2026-11-05T13:46:13.545Z",
+  "n_sessions": 2,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": true,
+  "script": null,
+  "sessions": [
+   "8411f295-0639-4612-a7ab-9520aeeb5f17",
+   "f7f8efce-1d49-49f6-a8c9-803128338033"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "source ~/Documents/repos/personal/.repo-loop/bin/common.sh >/dev/null 2>&1; cd ~/Documents/repos/personal/.repo-loop/wt/nawi && timeout 300 npx vitest run src/main/replay/replay.integration.test.ts -t",
+  "count": 2,
+  "error_sig_hash": "219eb768057c",
+  "error_sig_text": "assertionerror: {",
+  "example": "Exit code 1\nAssertionError: {\n \"steps\": [\n  {\n   \"id\": \"del\",\n   \"action\": \"click\",\n   \"status\": \"passed\",\n   \"startedAt\": <REDACTED:card>,\n   \"matched\" … nts/repos/personal/.repo-loop/wt/nawi/src/main/replay/__fixtures__/anchor.html?cover\"\n  }\n ]\n}: expected 'passed' to be 'failed' // Object.is equ",
+  "first_seen": "2026-11-06T22:53:05.628Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -A30 <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts>… 2>&1 && grep -E <STR> && head",
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -B2 -A12 <STR> && head <N>",
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -A6 <STR> && cut -c1-600",
+     "bash:vitest run <PATH.ts> -t <STR> > <PATH.log> 2>&1 && grep -n <STR> <PATH.log> && cut -c1-500 && head <N>",
+     "bash:NAWI_DBG=<V> cp <PATH.ts>… && python3 - <<<HEREDOC> && vitest run <PATH.ts> > <PATH.log> 2>&1 && grep <STR> <PATH.log> && cat <PATH.json> && file <PATH.png>…"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts>… 2>&1 && grep -E <STR> && head",
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -B2 -A12 <STR> && head <N>",
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -A6 <STR> && cut -c1-600",
+     "bash:vitest run <PATH.ts> -t <STR> > <PATH.log> 2>&1 && grep -n <STR> <PATH.log> && cut -c1-500 && head <N>",
+     "bash:NAWI_DBG=<V> cp <PATH.ts>… && python3 - <<<HEREDOC> && vitest run <PATH.ts> > <PATH.log> 2>&1 && grep <STR> <PATH.log> && cat <PATH.json> && file <PATH.png>…"
+    ]
+   }
+  ],
+  "id": "KE-007",
+  "intent": "test",
+  "last_seen": "2026-11-06T22:53:11.680Z",
+  "n_sessions": 1,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": false,
+  "script": null,
+  "sessions": [
+   "36c57333-e89e-4b9d-a0a9-9b708f3db11e"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "python3 - <<'EOF'\np='src/main/mobile/record-live.test.ts'\ns=open(p).read()\nrep=[(\"    const r = await record(s, { name: 'Shop sign-in', onReady: (n) => ready.push(n) })\",\"    const r = await record(s,",
+  "count": 2,
+  "error_sig_hash": "5cdceb293596",
+  "error_sig_text": "assertionerror: expected [ <str> ] to deeply equal [ <str> ]",
+  "example": "Exit code 1\n     × records a sign-in session at a person's pace into a flow that replays green three times, the password only as a secret 36ms\n     ×  … \nAssertionError: expected [ 'click' ] to deeply equal [ 'fill' ]\n- Expected\n+ Received\n-   \"fill\",\n+   \"click\",\n      Tests  3 failed | 18 passed (",
+  "first_seen": "2026-11-08T18:46:50.528Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:vitest run <PATH.ts> 2>&1 && grep -B3 -A30 <PATH> && head <N>",
+     "bash:vitest run <PATH.ts> 2>&1 && grep -A40 <STR> && head <N>",
+     "bash:TRACE=<V> python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && grep -v <STR> && head <N>",
+     "bash:TRACE=<V> python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && grep -n <STR> <PATH.ts> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:TRACE=<V> vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && awk <STR> && grep -v <STR> && tail <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:TRACE=<V> sed -i <STR> <PATH.ts> && cd <PATH> && for t in <STR> <STR> && do echo <STR> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && head <N> && done",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   }
+  ],
+  "id": "KE-012",
+  "intent": "test",
+  "last_seen": "2026-11-08T18:48:30.355Z",
+  "n_sessions": 1,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": false,
+  "script": null,
+  "sessions": [
+   "4ee13b3d-b09a-4832-8ab9-0a9265cc2f44"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "source ~/Documents/repos/personal/.repo-loop/bin/common.sh >/dev/null 2>&1; cd ~/Documents/repos/personal/.repo-loop/wt/nawi && timeout 300 npx vitest run src/main/mobile/record-live.test.ts 2>&1 | gr",
+  "count": 2,
+  "error_sig_hash": "61e18b0f4ae5",
+  "error_sig_text": "assertionerror: expected [ { id: <str>, action: <str>, …(<n>) } ] to deeply equal [ { id: <str>, action: <str>, …(<n>) } ]",
+  "example": "Exit code 1\n FAIL  src/main/mobile/record-live.test.ts > recordAndroidLive > records a sign-in session at a person's pace into a flow that replays gre … ,\n+     \"intent\": \"Tap the Email field\",\n      \"target\": {\n        \"selectors\": [\n          {\n            \"id\": \"dev.nawi.shop:id/email\",\n         ",
+  "first_seen": "2026-11-08T18:46:58.144Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:vitest run <PATH.ts> 2>&1 && grep -A40 <STR> && head <N>",
+     "bash:TRACE=<V> python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && grep -v <STR> && head <N>",
+     "bash:TRACE=<V> python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && grep -n <STR> <PATH.ts> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:TRACE=<V> vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && awk <STR> && grep -v <STR> && tail <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:TRACE=<V> python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && grep -v <STR> && head <N>",
+     "bash:TRACE=<V> python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && grep -n <STR> <PATH.ts> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:TRACE=<V> vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && awk <STR> && grep -v <STR> && tail <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:TRACE=<V> sed -i <STR> <PATH.ts> && cd <PATH> && for t in <STR> <STR> && do echo <STR> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && head <N> && done",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   }
+  ],
+  "id": "KE-013",
+  "intent": "test",
+  "last_seen": "2026-11-08T18:47:02.480Z",
+  "n_sessions": 1,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": false,
+  "script": null,
+  "sessions": [
+   "4ee13b3d-b09a-4832-8ab9-0a9265cc2f44"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "python3 - <<'EOF'\np='src/main/mobile/record-live.ts'\ns=open(p).read()\nrep=[\n(\"\"\"  let dirty = true\n  let readFailed = false\n\"\"\",\"\"\"  let dirty = true\n  let readFailed = false\n  /** Inputs since the cu",
+  "count": 2,
+  "error_sig_hash": "65d4a7b5bdec",
+  "error_sig_text": "fail src<path> > recordandroidlive > records a sign-in session at a person's pace into a flow that replays green three times, the password only as a secret",
+  "example": "Exit code 1\n     × records a sign-in session at a person's pace into a flow that replays green three times, the password only as a secret 35ms\n     ×  …       ],\n-     },\n-   },\n-   {\n-     \"action\": \"press\",\n-     \"id\": \"s5\",\n-     \"key\": \"Back\",\n-   },\n-   {\n-     \"action\": \"click\",\n-     \"id\": \"s",
+  "first_seen": "2026-11-08T18:47:46.881Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:python3 - <<<HEREDOC> && grep -n <STR> <PATH.ts> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:TRACE=<V> vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && awk <STR> && grep -v <STR> && tail <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:TRACE=<V> sed -i <STR> <PATH.ts> && cd <PATH> && for t in <STR> <STR> && do echo <STR> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && head <N> && done",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:TRACE=<V> vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && awk <STR> && grep -v <STR> && tail <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>",
+     "bash:TRACE=<V> sed -i <STR> <PATH.ts> && cd <PATH> && for t in <STR> <STR> && do echo <STR> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -E <STR> && head <N> && done",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E <STR> && head <N>"
+    ]
+   }
+  ],
+  "id": "KE-014",
+  "intent": "test",
+  "last_seen": "2026-11-08T18:48:17.430Z",
+  "n_sessions": 1,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": false,
+  "script": null,
+  "sessions": [
+   "4ee13b3d-b09a-4832-8ab9-0a9265cc2f44"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; sed -i 's|    expect(missing.error).toMatch(/env\\\\.GREETING/)|    expect(missing.error, JSON.stringify(missing)).toMatch(/env\\\\.GREETING/)|' src/main/",
+  "count": 2,
+  "error_sig_hash": "62cd9252d4b9",
+  "error_sig_text": "typeerror: .tomatch() expects to receive a string, but got undefined",
+  "example": "Exit code 1\nTypeError: .toMatch() expects to receive a string, but got undefined\n ❯ src/main/mobile/flow-device.test.ts:279:52\n    277|     const missing = await runFlowFile({ file }, { roots: [root], andro…\n    278|     expect(missing.status).toBe('failed')",
+  "first_seen": "2026-11-08T08:44:30.525Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:sed -i <STR> <PATH.ts> && cd <PATH> && vitest run <PATH.ts> -t <STR> 2>&1 && grep -A3 <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && tail <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && tail <N>"
+    ]
+   }
+  ],
+  "id": "KE-017",
+  "intent": "test",
+  "last_seen": "2026-11-08T08:44:35.905Z",
+  "n_sessions": 1,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": false,
+  "script": null,
+  "sessions": [
+   "7887e008-f875-41f8-8b2c-139832952026"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "source ~/Documents/repos/personal/.repo-loop/bin/common.sh >/dev/null 2>&1; cd ~/Documents/repos/personal/.repo-loop/wt/nawi && npx vitest run src/main/run-record.test.ts -t 'device log' 2>&1 | grep -",
+  "count": 2,
+  "error_sig_hash": "11a7b77fae24",
+  "error_sig_text": "assertionerror: expected '<?xml version=<str> encoding=<str>?…<str>gone<path> logcat e androidruntime: fata…'",
+  "example": "Exit code 1\nAssertionError: expected '<?xml version=\"1.0\" encoding=\"UTF-8\"?…' to contain 'gone\\n  logcat E AndroidRuntime: FATA…'\n\n- Expected\n+ Receiv … =\"/home/u/flows/save.nawi.yaml\"/>\n+       <property name=\"nawi.flow_sha256\" value=\"ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+  "first_seen": "2026-11-08T11:48:17.325Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -A12 <STR> && head <N>",
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -B2 -A6 <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts>… 2>&1 && grep -E <STR> && head <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:vitest run <PATH.ts> -t <STR> 2>&1 && grep -B2 -A6 <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts>… 2>&1 && grep -E <STR> && head <N>"
+    ]
+   }
+  ],
+  "id": "KE-019",
+  "intent": "test",
+  "last_seen": "2026-11-08T11:48:22.036Z",
+  "n_sessions": 1,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": false,
+  "script": null,
+  "sessions": [
+   "fadff859-78cc-42e5-be68-d028bac7874b"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ },
+ {
+  "cause": "",
+  "command_example": "cd ~/Documents/repos/personal/.repo-loop/wt/nawi; sed -i 's#!/^(uiautomator dump|dumpsys input_method|getprop )/.test(c\\[4\\])#!/^(uiautomator dump|dumpsys input_method|getprop |date |cmd package list ",
+  "count": 2,
+  "error_sig_hash": "3907d8a7d98f",
+  "error_sig_text": "assertionerror: the reply points at png files inside run_dir: expected { …(<n>) } to deeply equal { …(<n>) }",
+  "example": "Exit code 1\n170-/** The shell lines sent to the device, without screen reads, keyboard checks, getprop, `emu avd name` and evidence reads (M5b-2). */\n …   expect(report.status, `run failed: ${report.error}`).toBe('passed')\n    238|     expect(report.steps[0].shots, 'the reply points at PNG files ins",
+  "first_seen": "2026-11-08T11:49:09.091Z",
+  "fix_steps": [],
+  "fix_trajectories": [
+   {
+    "count": 1,
+    "steps": [
+     "bash:sed -i <STR> <PATH.ts> && grep -n <STR> -B1 -A3 <PATH.ts> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E -A14 <STR> && head <N>",
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E -A14 <STR> && head <N>"
+    ]
+   },
+   {
+    "count": 1,
+    "steps": [
+     "bash:python3 - <<<HEREDOC> && cd <PATH> && vitest run <PATH.ts> 2>&1 && grep -E -A14 <STR> && head <N>"
+    ]
+   }
+  ],
+  "id": "KE-020",
+  "intent": "test",
+  "last_seen": "2026-11-08T11:49:16.378Z",
+  "n_sessions": 1,
+  "prevention": "",
+  "recovery_rate": 1.0,
+  "repeated": false,
+  "script": null,
+  "sessions": [
+   "fadff859-78cc-42e5-be68-d028bac7874b"
+  ],
+  "skill": null,
+  "status": "new",
+  "tools": [
+   "Bash"
+  ]
+ }
+]

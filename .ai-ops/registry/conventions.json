@@ -1,0 +1,192 @@
+{
+ "compact_wrapper_candidates": [
+  {
+   "bytes": 201858,
+   "calls": 7,
+   "median_bytes": 27899,
+   "sessions": 7,
+   "sig": "bash:git diff HEAD --stat && git diff HEAD -- <PATH.ts>…",
+   "tool_output_tokens_est": 50464
+  },
+  {
+   "bytes": 200431,
+   "calls": 9,
+   "median_bytes": 20714,
+   "sessions": 7,
+   "sig": "bash:git diff HEAD -- <PATH.ts>…",
+   "tool_output_tokens_est": 50107
+  },
+  {
+   "bytes": 186722,
+   "calls": 11,
+   "median_bytes": 16989,
+   "sessions": 10,
+   "sig": "bash:cat -n <PATH.ts>",
+   "tool_output_tokens_est": 46680
+  },
+  {
+   "bytes": 123616,
+   "calls": 8,
+   "median_bytes": 16507,
+   "sessions": 7,
+   "sig": "bash:cat <PATH.ts>",
+   "tool_output_tokens_est": 30904
+  },
+  {
+   "bytes": 98555,
+   "calls": 4,
+   "median_bytes": 24945,
+   "sessions": 4,
+   "sig": "bash:git diff HEAD",
+   "tool_output_tokens_est": 24638
+  },
+  {
+   "bytes": 79317,
+   "calls": 9,
+   "median_bytes": 9237,
+   "sessions": 9,
+   "sig": "bash:sed -n 1,200p <PATH.ts>",
+   "tool_output_tokens_est": 19829
+  },
+  {
+   "bytes": 68480,
+   "calls": 4,
+   "median_bytes": 16101,
+   "sessions": 3,
+   "sig": "bash:cat -n <PATH.ts>…",
+   "tool_output_tokens_est": 17120
+  },
+  {
+   "bytes": 33836,
+   "calls": 3,
+   "median_bytes": 12915,
+   "sessions": 3,
+   "sig": "bash:cat <PATH.ts> && grep -n <STR> <PATH.ts> && head <N>",
+   "tool_output_tokens_est": 8459
+  }
+ ],
+ "conventions": [],
+ "exploration": {
+  "hot_files": [],
+  "hot_greps": [],
+  "sessions": 140,
+  "top_files": [
+   [
+    "read:src/main/replay/replay.ts",
+    4
+   ],
+   [
+    "read:src/main/mobile/explore.ts",
+    3
+   ],
+   [
+    "read:src/main/replay/evidence.ts",
+    3
+   ],
+   [
+    "read:src/main/mobile/open.ts",
+    3
+   ]
+  ]
+ },
+ "known_bad_candidates": [
+  {
+   "count": 21,
+   "dominant": "python3 -",
+   "dominant_fail_rate": 0.09,
+   "fail_rate": 0.48,
+   "form": "vitest run -t",
+   "intent": "test"
+  },
+  {
+   "count": 6,
+   "dominant": "python3 -",
+   "dominant_fail_rate": 0.09,
+   "fail_rate": 0.5,
+   "form": "npm run build",
+   "intent": "test"
+  }
+ ],
+ "output_bloat": [
+  {
+   "bytes": 572529,
+   "calls": 48,
+   "median_bytes": 10667,
+   "sessions": 30,
+   "sig": "read:src/main/*.ts",
+   "tool_output_tokens_est": 143132
+  },
+  {
+   "bytes": 341611,
+   "calls": 52,
+   "median_bytes": 6725,
+   "sessions": 52,
+   "sig": "skill:code-review",
+   "tool_output_tokens_est": 85402
+  },
+  {
+   "bytes": 201858,
+   "calls": 7,
+   "median_bytes": 27899,
+   "sessions": 7,
+   "sig": "bash:git diff HEAD --stat && git diff HEAD -- <PATH.ts>…",
+   "tool_output_tokens_est": 50464
+  },
+  {
+   "bytes": 200431,
+   "calls": 9,
+   "median_bytes": 20714,
+   "sessions": 7,
+   "sig": "bash:git diff HEAD -- <PATH.ts>…",
+   "tool_output_tokens_est": 50107
+  },
+  {
+   "bytes": 186722,
+   "calls": 11,
+   "median_bytes": 16989,
+   "sessions": 10,
+   "sig": "bash:cat -n <PATH.ts>",
+   "tool_output_tokens_est": 46680
+  },
+  {
+   "bytes": 123616,
+   "calls": 8,
+   "median_bytes": 16507,
+   "sessions": 7,
+   "sig": "bash:cat <PATH.ts>",
+   "tool_output_tokens_est": 30904
+  },
+  {
+   "bytes": 103014,
+   "calls": 2,
+   "median_bytes": 51507,
+   "sessions": 2,
+   "sig": "bash:git diff HEAD --stat && git diff HEAD -- <PATH>…",
+   "tool_output_tokens_est": 25753
+  },
+  {
+   "bytes": 98555,
+   "calls": 4,
+   "median_bytes": 24945,
+   "sessions": 4,
+   "sig": "bash:git diff HEAD",
+   "tool_output_tokens_est": 24638
+  },
+  {
+   "bytes": 87449,
+   "calls": 2,
+   "median_bytes": 43724,
+   "sessions": 2,
+   "sig": "bash:git diff HEAD --stat && git diff HEAD -- <PATH> && cat <PATH.ts>",
+   "tool_output_tokens_est": 21862
+  },
+  {
+   "bytes": 82179,
+   "calls": 44,
+   "median_bytes": 1704,
+   "sessions": 33,
+   "sig": "bash:grep -n <STR> <PATH.ts> && head <N>",
+   "tool_output_tokens_est": 20544
+  }
+ ]
+}
