@@ -1,0 +1,42 @@
+{
+ "providers": [
+  "anthropic"
+ ],
+ "sites": [
+  {
+   "api": "messages.create",
+   "caching": false,
+   "call_type": "chat",
+   "file": "src/main/llm/providers.ts",
+   "id": "AI-001",
+   "in_loop": false,
+   "line": 53,
+   "model": "variable/unknown",
+   "provider": "anthropic",
+   "purpose": "inferred: anthropicProvider",
+   "retries_timeouts": false,
+   "streaming": false,
+   "structured_output": false,
+   "temperature": null
+  },
+  {
+   "api": "api.anthropic.com",
+   "caching": true,
+   "call_type": "chat",
+   "file": "src/main/llm/types.ts",
+   "id": "AI-002",
+   "in_loop": false,
+   "line": 61,
+   "model": "variable/unknown",
+   "provider": "http:api.anthropic.com",
+   "purpose": "inferred: unknown",
+   "retries_timeouts": false,
+   "streaming": false,
+   "structured_output": false,
+   "temperature": null
+  }
+ ],
+ "static_hints": [
+  "AI-001 `src/main/llm/providers.ts:53` no prompt caching seen → check for a large static prefix"
+ ]
+}

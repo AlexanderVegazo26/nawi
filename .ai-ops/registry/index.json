@@ -1,0 +1,50 @@
+{
+ "error_tokens": [
+  [
+   "4d64839c19ba",
+   [
+    "branch",
+    "does",
+    "fatal",
+    "head",
+    "not",
+    "point",
+    "to"
+   ]
+  ]
+ ],
+ "errors": {
+  "4d64839c19ba": {
+   "id": "KE-001",
+   "msg": "Known error KE-001 (seen 17× in 17 sessions). Past recovery in this repo: git diff HEAD --stat && git diff HEAD -- <PATH.ts>…"
+  }
+ },
+ "families": {},
+ "first_sig": {},
+ "known_bad": [],
+ "known_hashes": [
+  "11a7b77fae24",
+  "219eb768057c",
+  "3907d8a7d98f",
+  "48b19544d93a",
+  "4d64839c19ba",
+  "5cdceb293596",
+  "61e18b0f4ae5",
+  "62cd9252d4b9",
+  "65d4a7b5bdec",
+  "73e8258bee4c",
+  "752aeea5cabe",
+  "96828bec8b9e",
+  "9eba135dbc32",
+  "a2b2750aa531",
+  "a42a17a7395b",
+  "a48a7d7735a9",
+  "bc927330ba14",
+  "bf5c35716782",
+  "d86dd42f3139",
+  "ecbed8f1a244"
+ ],
+ "refs": {},
+ "terms": {},
+ "v": 1
+}

@@ -1,0 +1,22 @@
+{
+ "authored": false,
+ "created": "2026-12-03",
+ "id": "P-0025",
+ "kind": "skill",
+ "risk": "low",
+ "skill": {
+  "keywords": [
+   "src/main/*.ts",
+   "vitest run <PATH.ts> 2>&1 && tail <N>"
+  ],
+  "kind": "procedure",
+  "name": "how-test-vitest-tail",
+  "path": ".claude/skills/how-test-vitest-tail/SKILL.md",
+  "pattern_ids": [
+   "P-0025"
+  ]
+ },
+ "targets": [
+  ".claude/skills/how-test-vitest-tail/SKILL.md"
+ ]
+}

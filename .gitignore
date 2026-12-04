@@ -58,3 +58,7 @@ desktop.ini
 
 # Vendored third-party documentation — not this project's content.
 docs/playwright-release-notes-js.md
+.ai-ops/data/
+.ai-ops/backups/
+.ai-ops/**/__pycache__/
+.commandcode/settings.json
