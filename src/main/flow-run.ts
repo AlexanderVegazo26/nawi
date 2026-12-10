@@ -83,6 +83,11 @@ export interface FlowRunRequest {
    * record. Browser flows only.
    */
   trace?: boolean
+  /**
+   * Record the page's accessibility tree after each step into the run's record (`a11y.json`, roadmap DT1d-2). Default
+   * off; never without a record. Browser flows only.
+   */
+  a11y?: boolean
   /** Android flows: the adb serial or running AVD name to run on; default the only device connected. */
   device?: string
   /** Android flows: force-stop and start the app from its launcher first (default true); false runs on the app as it is. */
@@ -169,6 +174,8 @@ export interface FlowRunReport {
   trace_json?: string
   /** Runs with `trace`: why there is no trace. */
   trace_error?: string
+  /** Runs with `a11y`: the accessibility snapshots' path inside run_dir (`a11y.json`), when the record was saved. */
+  a11y_json?: string
 }
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
@@ -376,7 +383,7 @@ function report(
   file: string,
   flow: Flow,
   run: FlowRun,
-  saved: Pick<FlowRunReport, 'run_id' | 'run_dir' | 'record_error' | 'trace_json' | 'trace_error'> = {},
+  saved: Pick<FlowRunReport, 'run_id' | 'run_dir' | 'record_error' | 'trace_json' | 'trace_error' | 'a11y_json'> = {},
   recorded?: RecordedStep[]
 ): FlowRunReport {
   return {
@@ -470,6 +477,9 @@ export async function runFlowFile(request: FlowRunRequest, deps: RunFlowDeps = {
   if (android && request.trace === true) {
     throw new ToolError('INVALID_ARGUMENTS', 'trace is for browser flows (a browser performance trace); this flow targets an Android app.', { file: request.file })
   }
+  if (android && request.a11y === true) {
+    throw new ToolError('INVALID_ARGUMENTS', "a11y is for browser flows (the page's accessibility tree); this flow targets an Android app.", { file: request.file })
+  }
   if (!android && (request.device !== undefined || request.launch !== undefined)) {
     throw new ToolError('INVALID_ARGUMENTS', 'target and launch are for Android flows; this flow targets a browser.', { file: request.file })
   }
@@ -516,7 +526,8 @@ export async function runFlowFile(request: FlowRunRequest, deps: RunFlowDeps = {
           run_dir: dir,
           ...(record.trace_json ? { trace_json: record.trace_json } : {}),
           // The record's reason wins: it also covers a trace that could not be saved.
-          ...(record.trace_error !== undefined ? { trace_error: record.trace_error } : {})
+          ...(record.trace_error !== undefined ? { trace_error: record.trace_error } : {}),
+          ...(record.a11y_json ? { a11y_json: record.a11y_json } : {})
         },
         record.steps
       )
@@ -608,6 +619,7 @@ export async function runFlowFile(request: FlowRunRequest, deps: RunFlowDeps = {
       // Shots and the trace live only in the record: none without one.
       stepScreenshots: recording ? (request.screenshots ?? 'all') : 'off',
       trace: recording && request.trace === true,
+      a11y: recording && request.a11y === true,
       signal: deps.signal,
       onStep: deps.onStep,
       loadAsset: (path) => readFlowAsset(real, path),

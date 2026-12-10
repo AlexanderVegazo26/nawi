@@ -344,7 +344,7 @@ export function boundsByBackendNodeId(
  * `type="text"` field) is never in the marked set, and a check against the
  * node's own `backendDOMNodeId` alone lets the value straight through.
  */
-function secretAxNodeIds(
+export function secretAxNodeIds(
   nodes: readonly RawAxNode[],
   secretBackendNodeIds: readonly number[]
 ): Set<string> {

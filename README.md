@@ -433,7 +433,7 @@ Nawi exposes 24 tools over a loopback JSON-RPC endpoint: `capture_screen`,
 `capture_region`, `capture_element`, `start_recording`, `stop_recording`,
 `get_capture`, `get_state_layer` (CLI: `nawi state --capture_id <id>`), `list_captures`, `search_captures`, `annotate`,
 `redact`, `export_guide`, `export_flow` (CLI: `nawi export-flow --capture_id <id>`)
-`run_flow` (CLI: `nawi run <file> [--headless] [--var name=value] [--screenshots all|failed|off] [--trace] [--junit report.xml] [--target <serial|avd>] [--no-launch]`),
+`run_flow` (CLI: `nawi run <file> [--headless] [--var name=value] [--screenshots all|failed|off] [--trace] [--a11y] [--junit report.xml] [--target <serial|avd>] [--no-launch]`),
 `list_runs` (CLI: `nawi runs [--limit 20] [--status failed]`), `get_run` (CLI: `nawi run-info --run_id <id>`),
 `get_heal_proposals` (CLI: `nawi heal <run_id> [--json]`), `apply_heal` (CLI: `nawi heal-apply <run_id> [--step id]`,
 or `nawi heal <run_id> --apply`; exit 1 when nothing was written) and
@@ -464,7 +464,7 @@ queued, or closes the request it sent. Code: `src/main/mcp/progress.ts`, `src/mc
 
 Saved runs are also MCP resources, so a client can read them without a tool call: `resources/list` names the
 record and HTML report of the 50 newest runs, `resources/templates/list` gives the patterns
-`nawi://runs/{run_id}/run.json`, `report.html`, `junit.xml`, `network.har`, `trace.json`, `console.json` and `{+screenshot}` (a step's `screenshot` or
+`nawi://runs/{run_id}/run.json`, `report.html`, `junit.xml`, `network.har`, `trace.json`, `console.json`, `a11y.json` and `{+screenshot}` (a step's `screenshot` or
 `shots.before`/`shots.after` path from run.json, returned as base64), and `resources/read` returns one file
 (up to 8 MiB). A URI that isn't one of those is JSON-RPC -32602, a run or file that doesn't exist -32002; both
 carry Nawi's typed code in `error.data.code`, like tool errors. Only files a run writer makes are reachable
@@ -758,7 +758,22 @@ alone.
   scrubbed like the HAR (secrets, token-like URL parameters, credential and
   token-named headers, data: payloads), then Tier B plus the workspace rules;
   at most 300,000 events. A browser that won't trace (already tracing
-  elsewhere) leaves `trace_error` instead and the run itself is unaffected. `list_runs` / `get_run` (CLI `nawi runs`, `nawi run-info`) let an
+  elsewhere) leaves `trace_error` instead and the run itself is unaffected.
+  With `--a11y` (MCP `a11y: true`) a browser run also records the page's
+  accessibility tree after each step (roadmap DT1d-2): `a11y.json` in the
+  record (named in run.json's `a11y_json` and the reply), one snapshot per step
+  run (`{ step_id, t_ms, tree: { role, name, value, states, children }, nodes }`,
+  read from the browser's own tree, ignored nodes and unnamed wrappers left out;
+  a step that left the tree unchanged says `same_as` the earlier step). Fields
+  holding a secret (the ones the run typed a secret into, password and
+  one-time-code fields, `data-nawi-secret` subtrees, closed shadow roots
+  included) keep only their role (`secret: true`), and a node that contains
+  one and is named from its contents (a table cell around a code field), or is
+  labelled by one, keeps its role with `name_withheld: true`. Secret fields are
+  found without changing the page, after the tree is read: a tree node the DOM
+  no longer has, or fields that can't be listed, leave the step with an `error`
+  and no tree. Every other string is scrubbed like the HAR; at most 3,000 nodes
+  per step and about 6 MB of trees per run. `list_runs` / `get_run` (CLI `nawi runs`, `nawi run-info`) let an
   agent browse the saved records: newest first, filter by status or flow file,
   one record in full by run id. Code: `src/main/run-record.ts`,
   `src/main/run-report.ts`.
@@ -1266,9 +1281,10 @@ CDP selectors and the MCP projection/revision model.
   harvest into browser recordings, run records and the flow editor land as
   separate slices. Run records have the network (`network.har`, by step), the
   console at all levels (`console.json`), DOM mutation counts and cookie/storage
-  changes per step and, on request, a performance trace (`trace.json`), but not
-  yet the rest of DT1's DevTools-grade recording: coverage, accessibility tree,
-  IndexedDB/Cache Storage changes and an in-app step timeline.
+  changes per step and, on request, a performance trace (`trace.json`) and the
+  accessibility tree after each step (`a11y.json`, main frame only), but not
+  yet the rest of DT1's DevTools-grade recording: coverage, IndexedDB/Cache
+  Storage changes and an in-app step timeline.
 - **Video is playback-only in the editor.** `isVideo` gates off annotate, crop,
   copy and export (`src/renderer/components/EditorView.tsx:922-1146`), so a
   recording cannot be trimmed, shortened or re-exported without leaving the app.

@@ -1,4 +1,4 @@
-import { CONSOLE_JSON, NETWORK_HAR, TRACE_JSON, describe, evidenceLines, missReason, scoreText, type RecordedEvidence, type RecordedStep, type RunRecord } from './run-record'
+import { A11Y_JSON, CONSOLE_JSON, NETWORK_HAR, TRACE_JSON, describe, evidenceLines, missReason, scoreText, type RecordedEvidence, type RecordedStep, type RunRecord } from './run-record'
 
 /**
  * Roadmap F4c: the run's self-contained HTML report (`runs/<run-id>/report.html`).
@@ -353,6 +353,9 @@ export function toHtmlReport(record: RunRecord, assets: ReadonlyMap<string, Buff
       : typeof record.trace_error === 'string'
         ? `<p class="muted">No performance trace: ${htmlEscape(record.trace_error)}</p>`
         : '',
+    record.a11y_json === A11Y_JSON
+      ? `<p class="muted">The page's accessibility tree after each step is in ${A11Y_JSON} next to this report (fields holding a secret keep only their role).</p>`
+      : '',
     `<h2>Steps (${record.steps.length})</h2>`,
     record.steps.length === 0 ? '<p class="muted">No step ran.</p>' : `<ol class="steps">${record.steps.map(step).join('')}</ol>`,
     '</main></body></html>',

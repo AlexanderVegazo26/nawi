@@ -115,6 +115,28 @@ const STORE_PAGE = `<!doctype html>
   </script>
 </body></html>`
 
+/** DT1d-2: a page with secret fields of every kind (typed secret, password, marked subtree) and a checkbox. */
+const A11Y_PAGE = `<!doctype html>
+<html><head><title>a11y</title><link rel="icon" href="data:,"></head>
+<body>
+  <h1>Sign in</h1>
+  <input id="code" type="text" aria-label="Access code">
+  <input id="pw" type="password" aria-label="Password" value="prefilled-pw-s3cret">
+  <div data-nawi-secret><p>card 4111-marked-s3cret</p></div>
+  <table><tr><td>One-time code</td><td><input id="otp" autocomplete="one-time-code" value="otp-s3cret"></td></tr></table>
+  <span role="button" aria-labelledby="otp"></span>
+  <div id="host"></div>
+  <label><input id="agree" type="checkbox"> I agree</label>
+  <p role="status" id="status">waiting</p>
+  <script>
+    document.querySelector('#host').attachShadow({ mode: 'closed' }).innerHTML =
+      '<input type="password" aria-label="Closed" value="closed-s3cret">'
+    document.querySelector('#agree').addEventListener('change', (e) => {
+      document.querySelector('#status').textContent = e.target.checked ? 'agreed' : 'waiting'
+    })
+  </script>
+</body></html>`
+
 const executable = findBrowserExecutable(['playwright-chromium'])
 const describeWithBrowser = executable ? describe : describe.skip
 if (!executable) console.warn('[evidence.integration] no Playwright Chromium found; evidence tests SKIPPED, not passed')
@@ -138,6 +160,8 @@ describeWithBrowser('replay evidence (F4b) against a real Chromium', () => {
         res.writeHead(200, { 'content-type': 'text/html' }).end(DOM_PAGE)
       } else if (req.url === '/dom2') {
         res.writeHead(200, { 'content-type': 'text/html' }).end(DOM_PAGE_2)
+      } else if (req.url === '/a11y') {
+        res.writeHead(200, { 'content-type': 'text/html' }).end(A11Y_PAGE)
       } else if (req.url === '/store') {
         res.writeHead(200, { 'content-type': 'text/html' }).end(STORE_PAGE)
       } else if (req.url === '/api/cookie') {
@@ -435,5 +459,49 @@ steps:
     const again = await replayFlow(client, parsed.flow, { sessionId, secret: (n) => (n === 'pw' ? SECRET : undefined) })
     const srv = [again.opening, ...again.steps].flatMap((s) => s?.storageChanges ?? []).filter((c) => c.name === 'srv')
     expect(srv, `srv existed before the second run and kept its value: ${JSON.stringify(srv)}`).toEqual([])
+  }, 60_000)
+  it("DT1d-2: an a11y run records each step's accessibility tree; secret fields keep only their role, the page is not touched", async () => {
+    const parsed = parseFlow(`version: 1
+name: A11y
+target: { kind: browser, url: "${origin}/a11y" }
+steps:
+  - { id: type, action: fill, target: { selectors: [{ id: code }] }, value: "\${secret.pw}" }
+  - { id: agree, action: click, target: { selectors: [{ id: agree }] } }
+  - { id: check, action: assert, target: { selectors: [{ role: status }] }, expect: { text: "agreed" } }
+  - { id: again, action: assert, target: { selectors: [{ role: status }] }, expect: { text: "agreed" } }
+`)
+    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors))
+    const plain = await replayFlow(client, parsed.flow, { sessionId, secret: (n) => (n === 'pw' ? SECRET : undefined) })
+    expect(plain.a11y, 'no a11y.json unless asked').toBeUndefined()
+    const run = await replayFlow(client, parsed.flow, { sessionId, a11y: true, secret: (n) => (n === 'pw' ? SECRET : undefined) })
+    expect(run.status, why(run)).toBe('passed')
+    const json = JSON.stringify(run.a11y)
+    expect(json.includes(SECRET), `the typed secret leaked into a11y.json: ${json}`).toBe(false)
+    expect(json, 'secret fields and marked subtrees keep no text').not.toMatch(/s3cret|4111/)
+    const snaps = run.a11y?.snapshots ?? []
+    expect(snaps.map((s) => s.step_id), json).toEqual(['type', 'agree', 'check', 'again'])
+    for (const s of snaps) expect(s.error, `step ${s.step_id} has a tree: ${JSON.stringify(s)}`).toBeUndefined()
+    type Node = NonNullable<NonNullable<typeof run.a11y>['snapshots'][number]['tree']>
+    const flat = (n: Node | undefined): Node[] => (n ? [n, ...(n.children ?? []).flatMap(flat)] : [])
+    const typed = flat(snaps[0]!.tree)
+    expect(typed[0]?.role, json).toBe('RootWebArea')
+    expect(typed.some((n) => n.role === 'heading' && n.name === 'Sign in' && n.states?.level === 1), json).toBe(true)
+    // The typed-into field and the password field: role only.
+    // The typed-into field, the password field, the one-time-code field and the password in a closed shadow root.
+    expect(typed.filter((n) => n.role === 'textbox' && n.secret === true).length, json).toBe(4)
+    expect(typed.filter((n) => n.name_withheld).map((n) => n.role).sort(), 'the cell around the code field and the button named after it').toEqual(
+      expect.arrayContaining(['LayoutTableCell', 'button'])
+    )
+    expect(typed.find((n) => n.role === 'checkbox'), json).toEqual({ role: 'checkbox', name: 'I agree', states: { checked: 'false' } })
+    const agreed = flat(snaps[1]!.tree)
+    expect(agreed.find((n) => n.role === 'checkbox')?.states?.checked, json).toBe('true')
+    // Nothing changed between the two asserts: the second points at the tree already recorded.
+    expect(snaps[3]!.same_as, json).toBeDefined()
+    expect(snaps[3]!.tree, json).toBeUndefined()
+    // Reading the tree stamps nothing on the page: the asserts change no attribute.
+    for (const id of ['check', 'again']) {
+      const dom = run.steps.find((s) => s.id === id)?.domMutations
+      expect(dom?.attributes ?? 0, `${id}: ${JSON.stringify(dom)}`).toBe(0)
+    }
   }, 60_000)
 })

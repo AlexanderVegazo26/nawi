@@ -490,8 +490,26 @@
     masked = []
   }
 
+  /**
+   * The fields this document received a secret in, plus the fields `lists` (the run's secret locators) find, for the
+   * accessibility snapshots (roadmap DT1d-2). Fields secret by their markup (password, one-time-code,
+   * data-nawi-secret) are found by the main side in the browser's own DOM tree, closed shadow roots included. Read
+   * only: nothing is stamped on the page. Null (fail closed) with more than `max` of them.
+   */
+  function secretElements(lists, max) {
+    var out = secretFields.filter(function (el) {
+      return el.isConnected
+    })
+    for (var i = 0; i < lists.length; i++) {
+      var r = locate(lists[i])
+      if (r.el && out.indexOf(r.el) === -1) out.push(r.el)
+    }
+    return out.length > max ? null : out
+  }
+
   window.__nawiReplay = {
     version: 1,
+    secretElements: secretElements,
     mask: mask,
     unmask: unmask,
     state: state,

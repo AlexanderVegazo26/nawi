@@ -745,6 +745,8 @@ const runFlow = defineTool({
     'Browser flows with trace: true also get a performance trace in the record (trace_json: "trace.json" inside run_dir, ' +
     "which the browser's Performance panel opens; each step is a measure on its Timings track; only this page's processes, " +
     'secrets and token-like URL parameters scrubbed); trace_error says why when the browser would not trace. ' +
+    'Browser flows with a11y: true also get the page\'s accessibility tree after each step (a11y_json: "a11y.json" inside run_dir; ' +
+    'role, name, value and states per node; fields holding a secret keep only their role). ' +
     'Nawi launches a fresh browser with a throwaway profile (headed unless headless is true), or opens a new tab ' +
     'in a browser already listening for DevTools on this machine (cdp_endpoint). ${env.*} and ${secret.*} values ' +
     'come only from this call\'s env and secrets; secret values are scrubbed from everything reported. ' +
@@ -777,6 +779,10 @@ const runFlow = defineTool({
       .boolean()
       .default(false)
       .describe('Browser flows: record a performance trace of the run into the record (trace.json).'),
+    a11y: z
+      .boolean()
+      .default(false)
+      .describe("Browser flows: record the page's accessibility tree after each step into the record (a11y.json)."),
     target: z
       .string()
       .regex(TARGET_RE, 'an adb serial (see mobile_doctor devices) or an AVD name')
@@ -798,6 +804,7 @@ const runFlow = defineTool({
           stepTimeoutMs: args.step_timeout_ms,
           screenshots: args.screenshots,
           trace: args.trace,
+          a11y: args.a11y,
           device: args.target,
           launch: args.launch
         },

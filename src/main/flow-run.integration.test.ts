@@ -154,6 +154,27 @@ describeWithBrowser('runFlowFile against a real Chromium', () => {
     expect('trace_json' in unrecorded || 'trace_error' in unrecorded, 'the trace lives only in a record').toBe(false)
   }, 90_000)
 
+  it('DT1d-2: a11y: true saves a11y.json in the record with one snapshot per step, names it in the reply, never without a record', async () => {
+    const file = write('sign-in-a11y.nawi.yaml', SIGN_IN)
+    const runs = join(root, 'runs-a11y')
+    const input = { file, headless: true, env: { TEST_EMAIL: 'a@b.example' }, secrets: { pw: PASSWORD }, vars: { plan: 'Professional' }, a11y: true }
+    const report = await runFlowFile(input, deps({ record: { dir: runs, appVersion: '0.1.0-test' } }))
+    expect(report.status, why(report)).toBe('passed')
+    expect(report.a11y_json, why(report)).toBe('a11y.json')
+    const dir = report.run_dir!
+    expect(JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8')).a11y_json).toBe('a11y.json')
+    const text = readFileSync(join(dir, 'a11y.json'), 'utf8')
+    expect(text.includes(PASSWORD), 'the typed secret must not reach the accessibility snapshots').toBe(false)
+    const file11y = JSON.parse(text) as { version: number; snapshots: Array<{ step_id: string; error?: string }> }
+    expect(file11y.snapshots.map((s) => s.step_id), text.slice(0, 2000)).toEqual(['s1', 's2', 's3', 's4', 's5', 's6'])
+    expect(file11y.snapshots.filter((s) => s.error !== undefined), 'every step was read').toEqual([])
+    expect(readFileSync(join(dir, 'report.html'), 'utf8')).toContain("The page's accessibility tree after each step is in a11y.json")
+
+    const unrecorded = await runFlowFile(input, deps())
+    expect(unrecorded.status, why(unrecorded)).toBe('passed')
+    expect('a11y_json' in unrecorded, 'the snapshots live only in a record').toBe(false)
+  }, 90_000)
+
   it('reports the failing step and leaves the rest not_run; the var default applies without an override', async () => {
     const file = write('sign-in-default.nawi.yaml', SIGN_IN)
     const report = await runFlowFile({ file, headless: true, env: { TEST_EMAIL: 'a@b.example' }, secrets: { pw: PASSWORD }, stepTimeoutMs: 1500 }, deps())

@@ -64,7 +64,8 @@ describe('parseRunUri', () => {
     [`nawi://runs/${OLD}/steps/001-shot.png`, 'steps/001-shot.png', 'image/png'],
     [`nawi://runs/${OLD}/network.har`, 'network.har', 'application/json'],
     [`nawi://runs/${OLD}/trace.json`, 'trace.json', 'application/json'],
-    [`nawi://runs/${OLD}/console.json`, 'console.json', 'application/json']
+    [`nawi://runs/${OLD}/console.json`, 'console.json', 'application/json'],
+    [`nawi://runs/${OLD}/a11y.json`, 'a11y.json', 'application/json']
   ])('accepts %s', (uri, file, mimeType) => {
     expect(parseRunUri(uri), uri).toEqual({ runId: OLD, file, mimeType })
   })
@@ -83,6 +84,7 @@ describe('parseRunUri', () => {
     ['a HAR by another name', `nawi://runs/${OLD}/network.har.json`],
     ['a trace anywhere but the run folder', `nawi://runs/${OLD}/steps/trace.json`],
     ['a console log anywhere but the run folder', `nawi://runs/${OLD}/steps/console.json`],
+    ['accessibility snapshots anywhere but the run folder', `nawi://runs/${OLD}/steps/a11y.json`],
     ['another .json file', `nawi://runs/${OLD}/other.json`]
   ])('refuses %s', (_label, uri) => {
     expect(parseRunUri(uri), uri).toBeNull()
@@ -98,6 +100,7 @@ describe('resource templates', () => {
       'nawi://runs/{run_id}/network.har',
       'nawi://runs/{run_id}/trace.json',
       'nawi://runs/{run_id}/console.json',
+      'nawi://runs/{run_id}/a11y.json',
       'nawi://runs/{run_id}/{+screenshot}'
     ])
   })

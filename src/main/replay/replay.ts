@@ -27,6 +27,7 @@ import { DomMutationCounter } from './dom-mutations'
 import { StorageChangeTracker } from './storage-changes'
 import { sealValue } from '../sidecar/seal'
 import { TraceRecorder, type TraceFile } from './trace'
+import { A11ySnapshotter, type A11yFile } from './a11y-snapshots'
 import type { HarLog } from '../harvest/har'
 import type { RedactionRule } from '@shared/settings'
 import { decodePng, type RgbImage } from '../mobile/png'
@@ -177,6 +178,8 @@ export interface FlowRun {
   trace?: TraceFile
   /** Why a run asked to trace has none. */
   traceError?: string
+  /** Browser runs with `a11y` (roadmap DT1d-2): the accessibility tree after each step (see A11ySnapshotter), written as `a11y.json`. */
+  a11y?: A11yFile
 }
 
 export interface ReplayOptions extends FlowInputs {
@@ -200,6 +203,8 @@ export interface ReplayOptions extends FlowInputs {
   stepScreenshots?: StepScreenshots
   /** Record a performance trace of the run (roadmap DT1b, `FlowRun.trace`); default off. */
   trace?: boolean
+  /** Record the page's accessibility tree after each step (roadmap DT1d-2, `FlowRun.a11y`); default off. */
+  a11y?: boolean
   /**
    * Reads an asset the flow points at (`target.image`, relative to the flow
    * file), confined to the flow's folder. Without it the visual-anchor layer
@@ -549,6 +554,14 @@ export async function replayFlow(client: ReplayClient, flow: Flow, options: Repl
   const trace = options.trace
     ? new TraceRecorder(client, options.sessionId, interp.redact, options.redactionRules)
     : undefined
+  const a11y = options.a11y
+    ? new A11ySnapshotter(
+        client,
+        options.sessionId,
+        (text) => sealValue(interp.redact(text), options.redactionRules ?? []).value,
+        () => runner.secretLocators()
+      )
+    : undefined
   let traced: Awaited<ReturnType<TraceRecorder['stop']>> | undefined
   let uninstall: (() => Promise<void>) | undefined
   let run: FlowRun | undefined
@@ -568,7 +581,7 @@ export async function replayFlow(client: ReplayClient, flow: Flow, options: Repl
     } catch (error) {
       run = abort(interp.redact(`could not open the flow's target: ${(error as Error).message ?? error}`))
     }
-    run ??= await runSteps(flow, runner, startedAt, now, options.signal, evidence, options.stepScreenshots ?? 'off', options.onStep, trace, dom, storage)
+    run ??= await runSteps(flow, runner, startedAt, now, options.signal, evidence, options.stepScreenshots ?? 'off', options.onStep, trace, dom, storage, a11y)
   } finally {
     // Always ended, even when a step threw: a browser left tracing refuses the next run's trace.
     traced = await trace?.stop()
@@ -578,7 +591,8 @@ export async function replayFlow(client: ReplayClient, flow: Flow, options: Repl
     await uninstall?.().catch(() => undefined)
   }
   const withTrace = traced?.trace ? { trace: traced.trace } : traced?.error !== undefined ? { traceError: traced.error } : {}
-  return { ...withEvidence(run, flow, evidence, dom, storage), ...withTrace }
+  const a11yFile = a11y?.file()
+  return { ...withEvidence(run, flow, evidence, dom, storage), ...withTrace, ...(a11yFile ? { a11y: a11yFile } : {}) }
 }
 
 /** Files the collected evidence onto the run's steps (aligned with `flow.steps` by index). */
@@ -639,7 +653,8 @@ async function runSteps(
   onStep?: (event: StepProgress) => void,
   trace?: TraceRecorder,
   dom?: DomMutationCounter,
-  storage?: StorageChangeTracker
+  storage?: StorageChangeTracker,
+  a11y?: A11ySnapshotter
 ): Promise<FlowRun> {
   const steps: StepRun[] = []
   const settled = (index: number, step: FlowStep, status: StepProgress['status']): void => {
@@ -676,6 +691,8 @@ async function runSteps(
     // After endStep: the URL read gave a navigation the step started time to land.
     const after = shots === 'all' || (shots === 'failed' && run.status === 'failed') ? await runner.capturePage() : undefined
     lastAfter = after
+    // After the shot: its field masking is undone by then, and the tree is the step's settled result.
+    await a11y?.capture(step.id, now() - startedAt)
     if (before !== undefined || after !== undefined) {
       run.shots = { ...(before !== undefined ? { before } : {}), ...(after !== undefined ? { after } : {}) }
     }
@@ -721,6 +738,11 @@ class StepRunner {
   /** Locators of fields this run typed a secret into; screenshots mask them. */
   private readonly secretTargets: Selector[][] = []
   private readonly secretTargetKeys = new Set<string>()
+
+  /** The locators of the fields this run typed a secret into (for the accessibility snapshots, roadmap DT1d-2). */
+  secretLocators(): readonly Selector[][] {
+    return this.secretTargets
+  }
   /** Set once a page screenshot timed out: the page cannot be captured, so later steps don't wait on it again. */
   private shotsGaveUp = false
 

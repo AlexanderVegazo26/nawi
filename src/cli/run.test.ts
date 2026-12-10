@@ -32,6 +32,8 @@ describe('nawi run: arguments', () => {
 
   it('takes --trace, sent as run_flow\'s trace, and leaves it out when not given', () => {
     expect(parseRunArgs(['/f.nawi.yaml', '--trace'], '/x').trace, '--trace').toBe(true)
+    expect(parseRunArgs(['/f.nawi.yaml', '--a11y'], '/x').a11y, '--a11y').toBe(true)
+    expect(parseRunArgs(['/f.nawi.yaml'], '/x').a11y, 'a11y is off by default').toBeUndefined()
     expect('trace' in parseRunArgs(['/f.nawi.yaml'], '/x'), 'unset: the app default (off)').toBe(false)
   })
 
@@ -245,6 +247,12 @@ describe('nawi run: output and exit code', () => {
       /FAILED: .* ms\nrecord: \/u\/\.config\/nawi\/runs\/20261102T000000000Z-abc123$/
     )
     expect(renderRun({ ...failed, record_error: 'ENOSPC: no space left' })).toMatch(/\nrecord not saved: ENOSPC: no space left$/)
+  })
+
+  it('prints the accessibility snapshots as a path inside the run folder, only with a saved record', () => {
+    const dir = '/u/.config/nawi/runs/20261102T000000000Z-abc123'
+    expect(renderRun({ ...failed, run_dir: dir, a11y_json: 'a11y.json' })).toMatch(new RegExp(`\\nrecord: ${dir}\\na11y: ${dir}/a11y\\.json$`))
+    expect(renderRun({ ...failed, a11y_json: 'a11y.json' }), 'no path without a saved record').not.toContain('a11y:')
   })
 
   it('prints the trace as a path inside the run folder, or why there is none', () => {

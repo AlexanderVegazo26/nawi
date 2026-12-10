@@ -63,8 +63,10 @@ export const NETWORK_HAR = 'network.har'
 export const TRACE_JSON = 'trace.json'
 /** Roadmap DT1c: every console message of the run, a file next to run.json. */
 export const CONSOLE_JSON = 'console.json'
+/** Roadmap DT1d-2: the page's accessibility tree after each step (opt-in), a file next to run.json. */
+export const A11Y_JSON = 'a11y.json'
 /** A file a run folder holds besides run.json/junit.xml/report.html, relative to it: a screenshot (`steps/003-save.after.jpg`) or NETWORK_HAR. */
-export const RUN_ASSET_RE = new RegExp(`^(?:steps/\\d{3}(?:-${STEP_ID})?(?:\\.png|\\.(?:before|after)\\.(?:jpg|png))|network\\.har|trace\\.json|console\\.json)$`)
+export const RUN_ASSET_RE = new RegExp(`^(?:steps/\\d{3}(?:-${STEP_ID})?(?:\\.png|\\.(?:before|after)\\.(?:jpg|png))|network\\.har|trace\\.json|console\\.json|a11y\\.json)$`)
 /** Folders a write in progress uses; one older than this was left by a crash. */
 const STALE_TEMP_MS = 60 * 60 * 1000
 
@@ -183,6 +185,12 @@ export interface RunRecord {
    * Scrubbed like the HAR. Absent when the page logged nothing.
    */
   console_json?: typeof CONSOLE_JSON
+  /**
+   * Browser runs asked for it (roadmap DT1d-2): the page's accessibility tree after each step, in the run folder
+   * (always `a11y.json`): `{ version: 1, snapshots: [{ step_id, t_ms, tree?, nodes?, dropped?, same_as?, error? }] }`.
+   * Fields holding a secret keep only their role; every string scrubbed.
+   */
+  a11y_json?: typeof A11Y_JSON
   steps: RecordedStep[]
 }
 
@@ -313,11 +321,13 @@ export function buildRunRecord(input: RunRecordInput): { record: RunRecord; asse
     ...(traceBytes ? { trace_json: TRACE_JSON } : {}),
     ...(traceError !== undefined ? { trace_error: traceError } : {}),
     ...(run.console ? { console_json: CONSOLE_JSON } : {}),
+    ...(run.a11y ? { a11y_json: A11Y_JSON } : {}),
     steps
   }
   if (run.network) assets.set(NETWORK_HAR, Buffer.from(`${JSON.stringify(run.network)}\n`))
   if (traceBytes) assets.set(TRACE_JSON, traceBytes)
   if (run.console) assets.set(CONSOLE_JSON, Buffer.from(`${JSON.stringify(run.console)}\n`))
+  if (run.a11y) assets.set(A11Y_JSON, Buffer.from(`${JSON.stringify(run.a11y)}\n`))
   return { record, assets }
 }
 

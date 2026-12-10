@@ -10,6 +10,7 @@ import {
   CONSOLE_JSON,
   NETWORK_HAR,
   TRACE_JSON,
+  A11Y_JSON,
   RUN_ASSET_RE,
   RUN_ID_RE,
   buildRunRecord,
@@ -589,6 +590,49 @@ describe('buildRunRecord: the run trace (roadmap DT1b)', () => {
   it('has neither field for a run that did not ask for a trace', () => {
     const { record: r } = record({ ...run, trace: undefined })
     expect('trace_json' in r || 'trace_error' in r, JSON.stringify(r)).toBe(false)
+  })
+})
+
+describe('buildRunRecord: accessibility snapshots (roadmap DT1d-2)', () => {
+  const a11y = {
+    version: 1 as const,
+    snapshots: [
+      { step_id: 's1', t_ms: 40, tree: { role: 'RootWebArea', name: 'Shop', children: [{ role: 'textbox', secret: true as const }] }, nodes: 2 },
+      { step_id: 's2', t_ms: 90, same_as: 's1' }
+    ]
+  }
+  const run: FlowRun = {
+    status: 'passed',
+    startedAt: T0,
+    durationMs: 300,
+    steps: [
+      { id: 's1', action: 'click', status: 'passed' },
+      { id: 's2', action: 'click', status: 'passed' }
+    ],
+    a11y
+  }
+
+  it('writes a11y.json next to run.json and names it in a11y_json', async () => {
+    const { record: r, assets } = record(run)
+    expect(r.a11y_json).toBe(A11Y_JSON)
+    expect(JSON.parse(assets.get(A11Y_JSON)?.toString('utf8') ?? 'null'), 'the snapshots as the run built them').toEqual(a11y)
+    expect(RUN_ASSET_RE.test(A11Y_JSON), 'a11y.json is a run asset').toBe(true)
+    for (const bad of ['steps/a11y.json', '../a11y.json', 'a11y.json.exe', 'a11yxjson', 'run.a11y.json']) {
+      expect(RUN_ASSET_RE.test(bad), `${bad} is not a run asset`).toBe(false)
+    }
+    const runs = join(mkdtempSync(join(tmpdir(), 'nawi-run-a11y-')), 'runs')
+    try {
+      const dir = await writeRunRecord(runs, r, assets)
+      expect(readdirSync(dir).sort()).toEqual(['a11y.json', 'junit.xml', 'run.json'])
+    } finally {
+      rmSync(join(runs, '..'), { recursive: true, force: true })
+    }
+  })
+
+  it('has no a11y_json and no file for a run that did not ask for it', () => {
+    const { record: r, assets } = record({ ...run, a11y: undefined })
+    expect('a11y_json' in r, JSON.stringify(r)).toBe(false)
+    expect(assets.has(A11Y_JSON)).toBe(false)
   })
 })
 

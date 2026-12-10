@@ -18,7 +18,7 @@ export const STEP_TIMEOUT_RANGE = { min: 100, max: 600_000 }
 
 export const RUN_USAGE = `nawi run <file.nawi.yaml> [--headless] [--var name=value ...] [--cdp-endpoint 9222]
                 [--step-timeout-ms 5000] [--screenshots all|failed|off] [--junit report.xml] [--json]
-                [--trace] [--target <serial|avd>] [--no-launch]
+                [--trace] [--a11y] [--target <serial|avd>] [--no-launch]
 
   Replays a flow file in a fresh browser (or, for an android flow, on the connected device) and prints each step's result.
   --var name=value     Override a var the flow declares (repeatable).
@@ -29,6 +29,8 @@ export const RUN_USAGE = `nawi run <file.nawi.yaml> [--headless] [--var name=val
                        failed (only the page the failing step left) or off. Secret fields are masked.
   --trace              Browser flows: also record a performance trace (trace.json in the record), which the
                        browser's Performance panel opens, with each step marked on its Timings track.
+  --a11y               Browser flows: also record the page's accessibility tree after each step (a11y.json in
+                       the record). Fields holding a secret keep only their role.
   --target <t>         Android flows: the adb serial or running AVD to use when several are connected.
   --no-launch          Android flows: run on the app as it is, instead of restarting it from its launcher.
   Every run is saved as a run record (run.json, junit.xml, step screenshots); its folder is printed.
@@ -45,6 +47,8 @@ export interface RunArgs {
   screenshots?: 'all' | 'failed' | 'off'
   /** Browser flows: record a performance trace (roadmap DT1b). */
   trace?: true
+  /** Browser flows: record the accessibility tree after each step (roadmap DT1d-2). */
+  a11y?: true
   /** Android flows: adb serial or AVD name. */
   target?: string
   /** Android flows: false = don't restart the app first. */
@@ -98,6 +102,9 @@ export function parseRunArgs(argv: string[], cwd: string): RunArgs {
         break
       case '--trace':
         out.trace = true
+        break
+      case '--a11y':
+        out.a11y = true
         break
       case '--screenshots': {
         const mode = value(i++, '--screenshots')
@@ -232,6 +239,8 @@ export interface RunReport {
   /** Runs with --trace: the trace's path inside run_dir, or why there is none. */
   trace_json?: string
   trace_error?: string
+  /** Runs with --a11y: the accessibility snapshots' path inside run_dir. */
+  a11y_json?: string
   /** Android flows. */
   device?: ReportDevice
 }
@@ -302,6 +311,7 @@ export function renderRun(report: RunReport): string {
   if (report.record_error) lines.push(`record not saved: ${report.record_error}`)
   if (report.trace_json && report.run_dir) lines.push(`trace: ${join(report.run_dir, report.trace_json)}`)
   if (report.trace_error) lines.push(`no trace: ${oneLine(report.trace_error)}`)
+  if (report.a11y_json && report.run_dir) lines.push(`a11y: ${join(report.run_dir, report.a11y_json)}`)
   return lines.join('\n')
 }
 

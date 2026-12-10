@@ -409,6 +409,9 @@ describe('runFlowFile on an android flow', () => {
     const traced = await refusal(runFlowFile({ file: flowFile(), trace: true }, { roots: [root], androidHost: host }))
     expect(traced.code, 'a browser performance trace on an android flow is refused, not silently skipped').toBe('INVALID_ARGUMENTS')
     expect(traced.message).toMatch(/trace is for browser flows/)
+    const a11y = await refusal(runFlowFile({ file: flowFile(), a11y: true }, { roots: [root], androidHost: host }))
+    expect(a11y.code, "the page's accessibility tree on an android flow is refused, not silently skipped").toBe('INVALID_ARGUMENTS')
+    expect(a11y.message).toMatch(/a11y is for browser flows/)
     const web = flowFile('version: 1\nname: w\ntarget: { kind: browser, url: "https://example.test" }\nsteps:\n  - { id: s1, action: press, key: Enter }\n', 'web.nawi.yaml')
     const opened: string[] = []
     const openPage = async (): Promise<never> => {

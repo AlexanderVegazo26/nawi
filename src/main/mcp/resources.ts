@@ -17,6 +17,7 @@ import { within } from '../flow-run'
  *     nawi://runs/<run-id>/network.har (browser runs, roadmap DT1: the run's requests by step)
  *     nawi://runs/<run-id>/trace.json (browser runs with trace, roadmap DT1b: the performance trace)
  *     nawi://runs/<run-id>/console.json (browser runs, roadmap DT1c: every console message by step)
+ *     nawi://runs/<run-id>/a11y.json (browser runs with a11y, roadmap DT1d-2: the accessibility tree after each step)
  *     nawi://runs/<run-id>/steps/<NNN-step>.png | .before.jpg | .after.jpg | .before.png | .after.png (Android)
  *
  * `resources/list` names the record and report of the newest runs;
@@ -112,6 +113,14 @@ export const RESOURCE_TEMPLATES: ResourceTemplate[] = [
     mimeType: 'application/json'
   },
   {
+    uriTemplate: `${RUN_URI_PREFIX}{run_id}/a11y.json`,
+    name: 'run-a11y',
+    title: 'Run accessibility snapshots',
+    description:
+      "Browser runs made with a11y: the page's accessibility tree after each step, as `{ version: 1, snapshots: [{ step_id, t_ms, tree: { role, name, value, states, children }, nodes, dropped, same_as, error }] }` (same_as: unchanged since that step). Fields holding a secret keep only their role (`secret: true`); every string scrubbed. Present when run.json has `a11y_json`; a long run's file can exceed the read limit (open it from run_dir instead).",
+    mimeType: 'application/json'
+  },
+  {
     uriTemplate: `${RUN_URI_PREFIX}{run_id}/{+screenshot}`,
     name: 'run-screenshot',
     title: 'Run screenshot',
@@ -122,7 +131,7 @@ export const RESOURCE_TEMPLATES: ResourceTemplate[] = [
 
 export interface RunUri {
   runId: string
-  /** Path inside the run folder: run.json, report.html, junit.xml, network.har, trace.json, console.json or steps/<file>. */
+  /** Path inside the run folder: run.json, report.html, junit.xml, network.har, trace.json, console.json, a11y.json or steps/<file>. */
   file: string
   mimeType: string
 }
@@ -182,7 +191,7 @@ export async function readRunResource(runsRoot: string, uri: unknown): Promise<R
   if (!parsed) {
     throw new ToolError(
       'INVALID_ARGUMENTS',
-      `Not a Nawi run resource: expected ${RUN_URI_PREFIX}<run_id>/run.json, report.html, junit.xml, network.har, trace.json, console.json or steps/<file> (see resources/templates/list).`,
+      `Not a Nawi run resource: expected ${RUN_URI_PREFIX}<run_id>/run.json, report.html, junit.xml, network.har, trace.json, console.json, a11y.json or steps/<file> (see resources/templates/list).`,
       { uri }
     )
   }
