@@ -1,11 +1,12 @@
 import { execFileSync } from 'node:child_process'
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import fc from 'fast-check'
 import { afterAll, describe, expect, it } from 'vitest'
 import { MAX_MANIFEST_BYTES, MAX_URIS_PER_FILTER, describeManifest, inspectApk, inspectApkFile, resolveClassName, type ApkInfo } from './apk'
 import { parseAxml, type AxmlElement } from './axml'
+import { denyAccess } from '../test-support/deny-fs'
 import { ApkError } from './errors'
 import { makeZip } from './fixtures/make-zip'
 import { bufferSource, readCentralDirectory, readEntry } from './zip'
@@ -326,26 +327,36 @@ describe('inspectApkFile confines paths like flow files', () => {
   })
 
   it('says a file it may not read is unreadable (with the permission fix), not missing', async (ctx) => {
-    if (process.platform === 'win32' || process.getuid?.() === 0) ctx.skip()
+    if (process.platform === 'win32') ctx.skip()
     const locked = join(home, 'locked.apk')
     writeFileSync(locked, SAMPLE)
-    chmodSync(locked, 0o000)
-    const err = await apkErrorOf(inspectApkFile(locked, [home]))
-    chmodSync(locked, 0o600)
+    // The OS's EACCES, injected on the open of the resolved path: root (act's CI container) reads a 0o000 file.
+    const restore = denyAccess('open', [realpathSync(locked)])
+    let err: ApkError
+    try {
+      err = await apkErrorOf(inspectApkFile(locked, [home]))
+    } finally {
+      restore()
+    }
     expect([err.kind, err.message]).toEqual(['invalid', `Nawi cannot read ${locked} (EACCES). Check that your user can read the file and its folders (e.g. \`chmod u+r\` on the file).`])
   })
 
   it('gives a path outside the root the same refusal whether or not anything is there (no existence oracle)', async (ctx) => {
-    if (process.platform === 'win32' || process.getuid?.() === 0) ctx.skip()
+    if (process.platform === 'win32') ctx.skip()
     const locked = join(outside, 'locked.apk')
     writeFileSync(locked, SAMPLE)
-    chmodSync(locked, 0o000)
-    const paths = [join(outside, 'secret.apk'), join(outside, 'missing.apk'), join(outside, 'no-such-dir', 'x.apk'), locked]
-    const answers = await Promise.all(paths.map(async (p) => {
-      const err = await apkErrorOf(inspectApkFile(p, [home]))
-      return `${err.kind}: ${err.message.replace(p, '<path>')}`
-    }))
-    chmodSync(locked, 0o600)
+    // Unreadable via the OS's injected EACCES (root ignores chmod), so the check can't depend on who runs the suite.
+    const restore = denyAccess('open', [locked, realpathSync(locked)])
+    let answers: string[]
+    try {
+      const paths = [join(outside, 'secret.apk'), join(outside, 'missing.apk'), join(outside, 'no-such-dir', 'x.apk'), locked]
+      answers = await Promise.all(paths.map(async (p) => {
+        const err = await apkErrorOf(inspectApkFile(p, [home]))
+        return `${err.kind}: ${err.message.replace(p, '<path>')}`
+      }))
+    } finally {
+      restore()
+    }
     expect(new Set(answers).size, `answers for existing / missing / missing folder / unreadable outside the root: ${JSON.stringify(answers)}`).toBe(1)
     expect(answers[0]).toMatch(/^invalid: APK files must live inside/)
   })

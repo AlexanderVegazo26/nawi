@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { parseFlow } from '../../shared/flow/yaml'
 import type { FlowRunReport } from '../flow-run'
 import type { RecordedStep, RunRecord } from '../run-record'
+import { denyAccess } from '../test-support/deny-fs'
 import { applyHeal, judgeReplay, type ApplyHealDeps } from './apply'
 
 /**
@@ -220,9 +221,16 @@ describe('applyHeal', () => {
     expect((statSync(file).mode & 0o777).toString(8)).toBe('666')
   })
 
-  it.skipIf(process.getuid?.() === 0)('leaves a read-only flow alone (rename would replace it)', async () => {
+  it('leaves a read-only flow alone (rename would replace it)', async () => {
     chmodSync(file, 0o444)
-    const result = await applyHeal(record([openDrifted, saveDrifted, doneStep]), undefined, deps(() => replayed([at0('open'), at0('save'), at0('done', 'role')])))
+    // The OS's EACCES, injected: root (act's CI container) may write a 0o444 file, so chmod alone proves nothing there.
+    const restore = denyAccess('access', [file])
+    let result: Awaited<ReturnType<typeof applyHeal>>
+    try {
+      result = await applyHeal(record([openDrifted, saveDrifted, doneStep]), undefined, deps(() => replayed([at0('open'), at0('save'), at0('done', 'role')])))
+    } finally {
+      restore()
+    }
     expect(result.applied).toBe(false)
     expect(result.reason).toMatch(/cannot be written \(.*EACCES/)
     expect(replays).toEqual([])

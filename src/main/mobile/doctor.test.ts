@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { denyAccess } from '../test-support/deny-fs'
 import type { ApkInfo } from './apk'
 import { detectFramework } from './framework'
 import {
@@ -260,14 +261,21 @@ describe('runMobileDoctor: virtual devices and virtualization', () => {
   })
 
   it.each([
-    ['missing', null, 'unavailable', /BIOS\/UEFI.*modprobe/],
-    ['not openable by this user', 0o000, 'no_permission', /usermod -aG kvm/]
-  ])('Linux with /dev/kvm %s: the AVD is not bootable and the fix is about KVM', async (_what, mode, status, fix) => {
+    ['missing', false, 'unavailable', /BIOS\/UEFI.*modprobe/],
+    ['not openable by this user', true, 'no_permission', /usermod -aG kvm/]
+  ])('Linux with /dev/kvm %s: the AVD is not bootable and the fix is about KVM', async (_what, exists, status, fix) => {
     const image = avd('pixel-36', { api: 36, abi: 'x86_64' })
-    const r = await runMobileDoctor(null, host({ env: { ANDROID_HOME: sdk(undefined, { images: [image] }) }, kvmPath: kvm(mode) }))
-    expect(r.virtualization.status).toBe(status)
-    expect(r.recommended, 'an AVD that cannot boot').toBeNull()
-    expect(r.fix).toMatch(fix)
+    const kvmPath = kvm(exists ? 0o600 : null)
+    // The OS's EACCES, injected: as root (act's CI container) a chmod 0o000 node would still open.
+    const restore = denyAccess('access', exists ? [kvmPath] : [])
+    try {
+      const r = await runMobileDoctor(null, host({ env: { ANDROID_HOME: sdk(undefined, { images: [image] }) }, kvmPath }))
+      expect(r.virtualization.status, `virtualization for a /dev/kvm that is ${_what}: ${JSON.stringify(r.virtualization)}`).toBe(status)
+      expect(r.recommended, 'an AVD that cannot boot').toBeNull()
+      expect(r.fix).toMatch(fix)
+    } finally {
+      restore()
+    }
   })
 
   it('outside Linux asks the emulator (-accel-check) and reports what it said', async () => {
