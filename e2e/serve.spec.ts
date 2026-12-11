@@ -16,6 +16,12 @@ const CLI = join(process.cwd(), 'out', 'cli', 'index.js')
 const execFileAsync = promisify(execFile)
 const READY = 'nawi serve: ready on http://127.0.0.1:'
 
+// Serve mode keeps Chromium's sandbox on (never --no-sandbox). Inside act's job container (the local CI gate) it
+// cannot start: the job runs as root, which Electron refuses with the sandbox on, and even as an unprivileged user
+// the setuid helper needs CAP_SYS_ADMIN for its PID/network namespaces, which Docker drops. GitHub's runner (CI's
+// weekly run) and a user's machine have both, so this file runs there.
+test.skip(process.env['ACT'] === 'true', "act's container cannot host Chromium's sandbox (root, no CAP_SYS_ADMIN); GitHub CI runs serve.spec")
+
 let profile: string
 let serve: ChildProcess
 let stdout = ''
