@@ -99,12 +99,23 @@ jobs:
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 
       - name: Install Playwright browsers and OS dependencies
-        # `--with-deps` installs Chromium's shared libraries. Electron ships its
-        # own Chromium but links against the same GTK stack, so on Linux this is
-        # what makes the binary loadable at all — a missing libgtk-3.so.0 exits
-        # 127 and reads as "Process failed to launch!", which looks like a
-        # product bug rather than a missing package.
         run: npx playwright install --with-deps chromium
+
+      # Electron links against GTK 3, but Playwright's Chromium no longer does,
+      # so `--with-deps` above leaves libgtk-3 out. GitHub's image happens to
+      # ship it; a leaner one (act's catthehacker/ubuntu, used by the local
+      # gate) does not, and every spec then dies with "libgtk-3.so.0: cannot
+      # open shared object file" (exit 127, read as "Process failed to
+      # launch!"). Name Electron's own runtime libraries rather than rely on
+      # what another tool or the image brings along.
+      - name: Install Electron's shared libraries (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            libgtk-3-0t64 libnss3 libgbm1 libasound2t64 libxkbcommon0 libcups2t64 \
+            libatk-bridge2.0-0t64 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 \
+            xvfb xauth
 
       # Electron needs a display. The Linux runner is headless, so without xvfb
       # the app never opens a window and every spec fails on a timeout. Windows
