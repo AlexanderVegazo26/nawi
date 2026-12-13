@@ -773,7 +773,12 @@ alone.
   found without changing the page, after the tree is read: a tree node the DOM
   no longer has, or fields that can't be listed, leave the step with an `error`
   and no tree. Every other string is scrubbed like the HAR; at most 3,000 nodes
-  per step and about 6 MB of trees per run. `list_runs` / `get_run` (CLI `nawi runs`, `nawi run-info`) let an
+  per step and about 6 MB of trees per run.
+  `report.html` opens with a step timeline (roadmap DT1e): one row per step on the run's
+  clock (an opening row first when anything was recorded while the target opened), the step as a bar, a tick per
+  request it sent (failed ones red) and per console error or warning (up to 100 of each per row, failures kept
+  first), a text note with the step's start, duration and counts (all of them, also past the HAR and console caps),
+  and a link to the step's details; no script, so it works wherever the report is opened. `list_runs` / `get_run` (CLI `nawi runs`, `nawi run-info`) let an
   agent browse the saved records: newest first, filter by status or flow file,
   one record in full by run id. Code: `src/main/run-record.ts`,
   `src/main/run-report.ts`.

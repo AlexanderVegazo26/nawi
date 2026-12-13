@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { FlowRun } from './replay/replay'
 import { buildRunRecord, listRuns, newRunId, readRunRecord, writeRunRecord, type RunRecord } from './run-record'
-import { MAX_REPORT_CONSOLE_PER_STEP, MAX_REPORT_REQUESTS_PER_STEP, htmlEscape, toHtmlReport } from './run-report'
+import { MAX_REPORT_CONSOLE_PER_STEP, MAX_REPORT_REQUESTS_PER_STEP, MAX_TIMELINE_MARKS_PER_ROW, htmlEscape, toHtmlReport } from './run-report'
 
 const T0 = Date.UTC(2026, 10, 2, 10, 39, 0, 123)
 const JPG = Buffer.from('ffd8ffe000104a46494600010100000100010000', 'hex')
@@ -401,5 +401,179 @@ describe('toHtmlReport: storage changes by step (roadmap DT1d)', () => {
     expect(s2, 'a step that changed nothing has no storage line').not.toContain('Storage: ')
     const opening = html.slice(html.indexOf('While opening the target'), html.indexOf('id="step-1"'))
     expect(opening).toContain('Storage: cookie consent added (shop.example/)')
+  })
+})
+
+describe('toHtmlReport: step timeline (roadmap DT1e)', () => {
+  const timelineOf = (html: string): string => {
+    const at = html.indexOf('<h2>Timeline</h2>')
+    expect(at, 'the report has a Timeline section').toBeGreaterThanOrEqual(0)
+    return html.slice(at, html.indexOf('</ol>', at) + 5)
+  }
+  const rowsOf = (timeline: string): string[] => timeline.split('<li ').slice(1)
+  const har = (entries: Array<Record<string, unknown>>): NonNullable<FlowRun['network']> =>
+    ({ log: { version: '1.2', creator: { name: 'Nawi', version: '0' }, pages: [], entries } }) as unknown as NonNullable<FlowRun['network']>
+  const req = (where: Record<string, unknown>, t: number, status: number, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
+    ...where,
+    _t_ms: t,
+    time: 100,
+    request: { method: 'GET', url: 'https://app.example/x' },
+    response: { status },
+    ...extra
+  })
+  const log = (where: Record<string, unknown>, t: number, level: string): Record<string, unknown> => ({ t_ms: t, ...where, level, source: 'console', message: 'm' })
+  // Run 0..2000 ms: opening 0..500, s1 500..1000, s2 1000..2000, s3 never ran.
+  const RUN_T: FlowRun = {
+    status: 'failed',
+    startedAt: T0,
+    durationMs: 2000,
+    failedStepId: 's2',
+    steps: [
+      { id: 's1', action: 'click', status: 'passed', startedAt: T0 + 500, durationMs: 500 },
+      { id: 's2', action: 'fill', status: 'failed', startedAt: T0 + 1000, durationMs: 1000 },
+      { id: 's3', action: 'press', status: 'not_run' }
+    ]
+  }
+
+  it('draws each step as a bar on the run clock, linked to the step, with a text note of when and how long', () => {
+    const { record, assets } = build(RUN_T)
+    const rows = rowsOf(timelineOf(toHtmlReport(record, assets)))
+    expect(rows, 'one row per step, no opening row when the opening left nothing').toHaveLength(3)
+    expect(rows[0]).toContain('class="passed"><a href="#step-1">1. s1</a>')
+    expect(rows[0], 's1 starts at 25% of a 2 s run and lasts 25%').toContain('<span class="bar" style="left:25.00%;width:25.00%"></span>')
+    expect(rows[0]).toContain('at 500 ms · took 500 ms')
+    expect(rows[1]).toContain('class="failed"><a href="#step-2">2. s2</a>')
+    expect(rows[1], 's2 fills the second half').toContain('style="left:50.00%;width:50.00%"')
+    expect(rows[1]).toContain('at 1.00 s · took 1.00 s')
+    expect(rows[2], 'a step that never ran has no bar and says so').not.toContain('class="bar"')
+    expect(rows[2]).toContain('<span class="note muted">Not run</span>')
+    expect(timelineOf(toHtmlReport(record, assets)), 'the drawing is hidden from screen readers; the note carries the numbers').toContain('class="track" aria-hidden="true"')
+  })
+
+  it("ticks each step's requests and console errors/warnings at their time, failures in red, and counts them in the note", () => {
+    const { record, assets } = build({
+      ...RUN_T,
+      network: har([
+        req({ _opening: true }, 100, 200),
+        req({ _step_id: 's2' }, 1200, 200),
+        req({ _step_id: 's2' }, 1500, 500),
+        req({ _step_id: 's2' }, 1600, 0, { response: { status: 0, _error: 'net::ERR_FAILED' } }),
+        req({ _step_id: 's2', _unfinished: true }, 1800, 0)
+      ]),
+      console: {
+        version: 1,
+        entries: [log({ step_id: 's1' }, 600, 'error'), log({ step_id: 's1' }, 700, 'warning'), log({ step_id: 's1' }, 800, 'info')]
+      } as unknown as NonNullable<FlowRun['console']>
+    })
+    const html = toHtmlReport(record, assets)
+    const rows = rowsOf(timelineOf(html))
+    expect(rows, 'opening row first, then the 3 steps').toHaveLength(4)
+    expect(rows[0]).toContain('class="opening"><a href="#opening">Opening</a>')
+    expect(rows[0], 'the opening runs from 0 to the first step').toContain('<span class="bar" style="left:0.00%;width:25.00%"></span>')
+    expect(rows[0]).toContain('<span class="req" style="left:5.00%"></span>')
+    expect(html, 'the opening link has a target').toContain('<h2 id="opening">While opening the target</h2>')
+    expect(rows[1], 'error tick red, warning tick amber, info not drawn').toContain(
+      '<span class="log bad" style="left:30.00%"></span><span class="log warn" style="left:35.00%"></span></div>'
+    )
+    expect(rows[1]).toContain('at 500 ms · took 500 ms · 1 console error · 1 console warning')
+    expect(rows[2]).toContain(
+      '<span class="req" style="left:60.00%"></span><span class="req bad" style="left:75.00%"></span><span class="req bad" style="left:80.00%"></span><span class="req" style="left:90.00%"></span>'
+    )
+    expect(rows[2], 'an open request is not a failure').toContain('4 requests (2 failed)')
+    expect(rows[3], 'nothing for the step that never ran').toContain('<span class="note muted">Not run</span>')
+  })
+
+  it('stretches the scale to a request that finished after the run clock stopped', () => {
+    const { record, assets } = build({ ...RUN_T, network: har([req({ _step_id: 's2' }, 3900, 200)]) })
+    const rows = rowsOf(timelineOf(toHtmlReport(record, assets)))
+    expect(timelineOf(toHtmlReport(record, assets)), 'scale end = 3900 + 100 ms').toContain('from 0 to 4.00 s')
+    expect(rows[1], 's2 bar on the 4 s scale').toContain('style="left:25.00%;width:25.00%"')
+    expect(rows[1]).toContain('<span class="req" style="left:97.50%"></span>')
+  })
+
+  it('draws at most MAX_TIMELINE_MARKS_PER_ROW ticks per kind but counts every request in the note', () => {
+    const many = Array.from({ length: MAX_TIMELINE_MARKS_PER_ROW + 5 }, (_, i) => req({ _step_id: 's1' }, 500 + i, 200))
+    const { record, assets } = build({ ...RUN_T, network: har(many) })
+    const row = rowsOf(timelineOf(toHtmlReport(record, assets)))[0]
+    expect(row.match(/class="req"/g), 'request ticks drawn').toHaveLength(MAX_TIMELINE_MARKS_PER_ROW)
+    expect(row).toContain(`${MAX_TIMELINE_MARKS_PER_ROW + 5} requests`)
+  })
+
+  it('keeps failures and console errors when a row has more ticks than it draws', () => {
+    const fine = Array.from({ length: MAX_TIMELINE_MARKS_PER_ROW + 50 }, (_, i) => req({ _step_id: 's2' }, 1000 + i, 200))
+    const warnings = Array.from({ length: MAX_TIMELINE_MARKS_PER_ROW + 50 }, (_, i) => log({ step_id: 's2' }, 1000 + i, 'warning'))
+    const { record, assets } = build({
+      ...RUN_T,
+      network: har([...fine, req({ _step_id: 's2' }, 1990, 503)]),
+      console: { version: 1, entries: [...warnings, log({ step_id: 's2' }, 1995, 'error')] } as unknown as NonNullable<FlowRun['console']>
+    })
+    const row = rowsOf(timelineOf(toHtmlReport(record, assets)))[1]
+    expect(row.match(/class="req( bad)?"/g), 'request ticks drawn').toHaveLength(MAX_TIMELINE_MARKS_PER_ROW)
+    expect(row, 'the last, failed request is drawn').toContain('<span class="req bad" style="left:95.22%"></span>')
+    expect(row.match(/class="log (bad|warn)"/g), 'console ticks drawn').toHaveLength(MAX_TIMELINE_MARKS_PER_ROW)
+    expect(row, 'the error logged last is drawn').toContain('<span class="log bad" style="left:95.45%"></span>')
+  })
+
+  it('pulls a tick at the very end of the scale back inside the track', () => {
+    const { record, assets } = build({
+      ...RUN_T,
+      console: { version: 1, entries: [log({ step_id: 's2' }, 2500, 'error')] } as unknown as NonNullable<FlowRun['console']>
+    })
+    const row = rowsOf(timelineOf(toHtmlReport(record, assets)))[1]
+    expect(row, 'an error logged after the run clock stopped ends the scale and stays visible').toContain('<span class="log bad" style="left:calc(100% - 2px)"></span>')
+  })
+
+  it("counts what the record counted when the run's files kept less (HAR and console caps)", () => {
+    const { record, assets } = build({
+      ...RUN_T,
+      steps: [
+        {
+          ...RUN_T.steps[0],
+          requests: 2500,
+          failedRequests: [{ method: 'GET', url: 'https://app.example/a', status: 500 }],
+          failedRequestsDropped: 30,
+          consoleCounts: { error: 6000, warning: 2 }
+        },
+        RUN_T.steps[1]
+      ],
+      network: har([req({ _step_id: 's1' }, 600, 200)]),
+      console: { version: 1, entries: [log({ step_id: 's1' }, 600, 'error')] } as unknown as NonNullable<FlowRun['console']>
+    })
+    const row = rowsOf(timelineOf(toHtmlReport(record, assets)))[0]
+    expect(row).toContain('at 500 ms · took 500 ms · 2500 requests (31 failed) · 6000 console errors · 2 console warnings')
+  })
+
+  it('says a duration was not recorded instead of showing 0 ms', () => {
+    const { record, assets } = build(RUN_T)
+    delete record.steps[0].duration_ms
+    const row = rowsOf(timelineOf(toHtmlReport(record, assets)))[0]
+    expect(row).toContain('at 500 ms · duration not recorded')
+    expect(row).not.toContain('took')
+  })
+
+  it('names only the ticks the run can have in its legend', () => {
+    const bare = timelineOf(toHtmlReport(build(RUN_T).record, build(RUN_T).assets))
+    expect(bare, 'no HAR, no console.json (an Android run)').not.toMatch(/requests|console/)
+    const full = build({
+      ...RUN_T,
+      network: har([req({ _step_id: 's1' }, 600, 200)]),
+      console: { version: 1, entries: [log({ step_id: 's1' }, 600, 'info')] } as unknown as NonNullable<FlowRun['console']>
+    })
+    const legend = timelineOf(toHtmlReport(full.record, full.assets))
+    expect(legend).toContain('ticks below it are its requests (red: failed), ticks above it its console errors (red) and warnings')
+  })
+
+  it('escapes step ids and keeps every link inside the file', () => {
+    const { record, assets } = build({ ...RUN_T, steps: [{ id: '<i>s"1</i>', action: 'click', status: 'passed', startedAt: T0, durationMs: 10 }] })
+    const timeline = timelineOf(toHtmlReport(record, assets))
+    expect(timeline).toContain('<a href="#step-1">1. &lt;i&gt;s&quot;1&lt;/i&gt;</a>')
+    expect(timeline, 'no raw markup from the step id').not.toContain('<i>')
+  })
+
+  it('has no timeline when no step has a start time', () => {
+    const noStarts = build({ ...RUN_T, steps: [{ id: 's1', action: 'click', status: 'not_run' }] })
+    expect(toHtmlReport(noStarts.record, noStarts.assets)).not.toContain('Timeline')
+    const empty = build({ ...RUN_T, steps: [] })
+    expect(toHtmlReport(empty.record, empty.assets)).not.toContain('Timeline')
   })
 })

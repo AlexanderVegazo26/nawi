@@ -43,6 +43,11 @@ interface ReportRequest {
   unfinished: boolean
 }
 
+/** A request that failed: an error, an HTTP error status, or no response although it finished (an open one is not). */
+function isFailedRequest(r: ReportRequest): boolean {
+  return r.error !== undefined || r.status >= 400 || (r.status === 0 && !r.unfinished)
+}
+
 /**
  * Roadmap DT1: the run's requests by step (key: step id, or '' while opening), read from the run's network.har.
  * Empty when the run has none or the file is not a HAR; the report never fails on it.
@@ -183,7 +188,137 @@ img{max-width:100%;height:auto;border:1px solid var(--line);border-radius:.3rem;
 details{margin:.35rem 0}
 summary{cursor:pointer}
 ul{margin:.25rem 0;padding-left:1.25rem}
+ol.timeline{list-style:none;margin:.5rem 0;padding:0}
+ol.timeline>li{display:grid;grid-template-columns:minmax(0,12rem) minmax(0,1fr);gap:0 .75rem;align-items:center;padding:.15rem 0;border-bottom:1px solid var(--line)}
+ol.timeline a,ol.timeline .label{display:inline-block;min-height:1.5rem;line-height:1.5rem}
+.track{position:relative;height:1.5rem;background:var(--card);border:1px solid var(--line);border-radius:.2rem;overflow:hidden}
+.track span{position:absolute}
+.track .bar{top:.3rem;height:.6rem;min-width:2px;background:currentColor;border-radius:.15rem}
+.track .req,.track .log{width:2px;height:.3rem;background:var(--muted)}
+.track .req{bottom:0}.track .log{top:0}
+.track .bad{background:var(--bad)}.track .warn{background:var(--warn)}
+.opening{color:var(--muted)}
+ol.timeline .note{grid-column:2;font-size:.85rem}
+@media (max-width:40rem){ol.timeline>li{grid-template-columns:minmax(0,1fr)}ol.timeline .note{grid-column:1}}
 `
+
+/** Request and console ticks drawn on one timeline row (each kind); the row's note still counts all of them. */
+export const MAX_TIMELINE_MARKS_PER_ROW = 100
+
+/** One timeline row: the opening (key '') or a step, its span on the run clock (ms since the run started). */
+interface TimelineRow {
+  key: string
+  label: string
+  href: string
+  status: string
+  start?: number
+  /** Absent when the record has no duration for the step: the note says so instead of claiming 0 ms. */
+  duration?: number
+  evidence?: RecordedEvidence
+}
+
+/**
+ * At most `cap` of a row's items to draw as ticks, in their original order: the bad ones (failed requests, console
+ * errors) first, latest kept when even they are too many, then the others sampled evenly across the list.
+ */
+function ticksToDraw<T>(list: readonly T[], isBad: (item: T) => boolean, cap: number): T[] {
+  if (list.length <= cap) return [...list]
+  const bad = list.filter(isBad).slice(-cap)
+  const others = list.filter((item) => !isBad(item))
+  const room = cap - bad.length
+  const sampled = Array.from({ length: Math.min(room, others.length) }, (_, i) => others[Math.floor((i * others.length) / room)])
+  const keep = new Set<T>([...bad, ...sampled])
+  return list.filter((item) => keep.has(item))
+}
+
+/**
+ * Roadmap DT1e: the run's step timeline, one row per step on the run's clock (the opening first when anything was
+ * recorded while opening): the step's bar, a tick per request it sent (failed in red) and per console error or
+ * warning, and a text note with the counts (the drawing is hidden from screen readers). The counts come from the
+ * record when it counted more than the files kept (network.har and console.json have run caps). Each row links to
+ * its step, where the requests, console and screenshots are listed. No script: the report's CSP allows none.
+ * '' when no step has a start time (a run from before the record kept them, or one that stopped before any step).
+ */
+function timelineSection(
+  record: RunRecord,
+  requests: ReadonlyMap<string, ReportRequest[]>,
+  messages: ReadonlyMap<string, ReportConsole[]>
+): string {
+  const runStart = Date.parse(record.started_at)
+  if (!Number.isFinite(runStart)) return ''
+  const startOf = (s: RecordedStep): number | undefined => {
+    const t = s.started_at === undefined ? NaN : Date.parse(s.started_at)
+    return Number.isFinite(t) ? Math.max(0, t - runStart) : undefined
+  }
+  const rows: TimelineRow[] = record.steps.map((s, i) => ({
+    key: s.id,
+    label: `${i + 1}. ${s.id}`,
+    href: `#step-${i + 1}`,
+    status: s.status,
+    start: startOf(s),
+    duration: s.duration_ms,
+    evidence: s
+  }))
+  if (!rows.some((r) => r.start !== undefined)) return ''
+  const firstStart = Math.min(...rows.flatMap((r) => (r.start === undefined ? [] : [r.start])))
+  // The same condition as the report's "While opening the target" section, which the row links to.
+  if (record.opening || requests.has('') || messages.has('')) {
+    rows.unshift({ key: '', label: 'Opening', href: '#opening', status: 'opening', start: 0, duration: firstStart, evidence: record.opening })
+  }
+
+  // The scale ends at whatever ended last: the run, a step, a finished request or a console message.
+  let end = record.duration_ms
+  for (const r of rows) if (r.start !== undefined) end = Math.max(end, r.start + (r.duration ?? 0))
+  for (const list of requests.values()) for (const q of list) end = Math.max(end, q.t + (q.unfinished ? 0 : q.time))
+  for (const list of messages.values()) for (const c of list) end = Math.max(end, c.t)
+  const scale = Math.max(end, 1)
+  const percent = (value: number): number => Math.min(100, Math.max(0, (value / scale) * 100))
+  const pct = (value: number): string => `${percent(value).toFixed(2)}%`
+  // A 2 px tick at 100% would start at the track's right edge and be clipped: pull it back inside.
+  const tickLeft = (value: number): string => (percent(value) >= 100 ? 'calc(100% - 2px)' : pct(value))
+  const plural = (n: number, word: string): string => `${n} ${word}${n === 1 ? '' : 's'}`
+
+  const row = (r: TimelineRow): string => {
+    const ev = r.evidence
+    const sent = requests.get(r.key) ?? []
+    const logged = (messages.get(r.key) ?? []).filter((c) => c.level === 'error' || c.level === 'warning')
+    const isError = (c: ReportConsole): boolean => c.level === 'error'
+    const sentCount = Math.max(sent.length, ev?.requests ?? 0)
+    const failed = Math.max(sent.filter(isFailedRequest).length, (ev?.failed_requests?.length ?? 0) + (ev?.failed_requests_dropped ?? 0))
+    const errors = Math.max(logged.filter(isError).length, ev?.console_counts?.error ?? 0)
+    const warnings = Math.max(logged.length - logged.filter(isError).length, ev?.console_counts?.warning ?? 0)
+    const marks: string[] = []
+    if (r.start !== undefined) {
+      marks.push(`<span class="bar" style="left:${pct(r.start)};width:${pct(r.duration ?? 0)}"></span>`)
+    }
+    for (const q of ticksToDraw(sent, isFailedRequest, MAX_TIMELINE_MARKS_PER_ROW)) {
+      marks.push(`<span class="req${isFailedRequest(q) ? ' bad' : ''}" style="left:${tickLeft(q.t)}"></span>`)
+    }
+    for (const c of ticksToDraw(logged, isError, MAX_TIMELINE_MARKS_PER_ROW)) {
+      marks.push(`<span class="log ${isError(c) ? 'bad' : 'warn'}" style="left:${tickLeft(c.t)}"></span>`)
+    }
+    const note: string[] = []
+    if (r.start === undefined) note.push(STATUS_LABEL[r.status] ?? r.status)
+    else note.push(`at ${ms(r.start)}`, r.duration === undefined ? 'duration not recorded' : `took ${ms(r.duration)}`)
+    if (sentCount > 0) note.push(`${plural(sentCount, 'request')}${failed > 0 ? ` (${failed} failed)` : ''}`)
+    if (errors > 0) note.push(plural(errors, 'console error'))
+    if (warnings > 0) note.push(plural(warnings, 'console warning'))
+    return (
+      `<li class="${htmlEscape(r.status)}"><a href="${r.href}">${htmlEscape(r.label)}</a>` +
+      `<div class="track" aria-hidden="true">${marks.join('')}</div>` +
+      `<span class="note muted">${htmlEscape(note.join(' · '))}</span></li>`
+    )
+  }
+
+  // Name only the ticks this run can have (an Android run has neither file).
+  const legend = [`Each step on the run's clock, from 0 to ${ms(scale)}: the bar is the step`]
+  if (record.network_har === NETWORK_HAR) legend.push('ticks below it are its requests (red: failed)')
+  if (record.console_json === CONSOLE_JSON) legend.push('ticks above it its console errors (red) and warnings')
+  return (
+    `<h2>Timeline</h2><p class="muted">${htmlEscape(`${legend.join(', ')}. Select a step to see what it did.`)}</p>` +
+    `<ol class="timeline">${rows.map(row).join('')}</ol>`
+  )
+}
 
 export function toHtmlReport(record: RunRecord, assets: ReadonlyMap<string, Buffer>): string {
   const image = (path: string | undefined, caption: string): string => {
@@ -203,7 +338,7 @@ export function toHtmlReport(record: RunRecord, assets: ReadonlyMap<string, Buff
     const shown = list.slice(0, MAX_REPORT_REQUESTS_PER_STEP).map((r) => {
       const outcome = r.error !== undefined ? r.error : r.status === 0 ? (r.unfinished ? 'no response yet' : 'no response') : String(r.status)
       // An open request (a long poll, a stream) is not a failure; its time is not known.
-      const bad = r.error !== undefined || r.status >= 400 || (r.status === 0 && !r.unfinished)
+      const bad = isFailedRequest(r)
       const took = r.unfinished ? 'still open when the run ended' : ms(r.time)
       return `<li${bad ? ' class="failed"' : ''}>${htmlEscape(`${r.method} ${r.url}`)} <span class="muted">${htmlEscape(`${outcome} · ${took} · at ${ms(r.t)}`)}</span></li>`
     })
@@ -339,8 +474,9 @@ export function toHtmlReport(record: RunRecord, assets: ReadonlyMap<string, Buff
       : '',
     drift,
     `<dl>${rows.map(([k, v]) => `<dt>${htmlEscape(k)}</dt><dd>${htmlEscape(v)}</dd>`).join('')}</dl>`,
+    timelineSection(record, byStep, consoleMessages),
     record.opening || byStep.has('') || consoleMessages.has('')
-      ? `<h2>While opening the target</h2>${record.opening ? dom(record.opening) + evidence(record.opening) : ''}${consoleList('', record.opening?.console_counts)}${network('')}`
+      ? `<h2 id="opening">While opening the target</h2>${record.opening ? dom(record.opening) + evidence(record.opening) : ''}${consoleList('', record.opening?.console_counts)}${network('')}`
       : '',
     record.network_har === NETWORK_HAR
       ? `<p class="muted">Every request of the run, by step, is in ${NETWORK_HAR} next to this report (opens in a browser's network panel).</p>`
