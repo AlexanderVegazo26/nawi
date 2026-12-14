@@ -43,25 +43,40 @@ async function openOverlay(): Promise<Page> {
   return overlay
 }
 
-async function centre(overlay: Page, testId: string): Promise<{ x: number; y: number }> {
-  const box = await overlay.getByTestId(testId).boundingBox()
-  if (!box) throw new Error(`${testId} has no box`)
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+/**
+ * Moves the pointer to (x, y) and returns the clear window's centre, or null while there is none. The overlay clears
+ * the preview on pointerleave, and under Xvfb a stray leave can arrive while the window settles; a real user's next
+ * move brings it back, so every try moves again (a one-shot read waited 30 s for a preview that never came back).
+ */
+async function previewCentreAfterMove(overlay: Page, x: number, y: number): Promise<{ x: number; y: number } | null> {
+  await overlay.mouse.move(x, y)
+  const box = await overlay
+    .getByTestId('overlay-preview')
+    .boundingBox({ timeout: 500 })
+    .catch(() => null)
+  return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null
+}
+
+/** How far the clear window's centre is from (x, y) after moving there; Infinity while there is no preview. */
+async function previewOffset(overlay: Page, x: number, y: number): Promise<number> {
+  const c = await previewCentreAfterMove(overlay, x, y)
+  return c ? Math.max(Math.abs(c.x - x), Math.abs(c.y - y)) : Number.POSITIVE_INFINITY
 }
 
 test('region select: a clear window follows the pointer, a drag expands it, the outside is lightly dimmed', async () => {
   const before = await libraryCount(main)
   const overlay = await openOverlay()
 
-  await overlay.mouse.move(260, 200)
-  await expect(overlay.getByTestId('overlay-preview')).toBeVisible()
-  const first = await centre(overlay, 'overlay-preview')
-  expect(Math.abs(first.x - 260)).toBeLessThan(2)
-  expect(Math.abs(first.y - 200)).toBeLessThan(2)
-
-  await overlay.mouse.move(420, 280)
   await expect
-    .poll(async () => (await centre(overlay, 'overlay-preview')).x, { message: 'the preview follows the pointer' })
+    .poll(() => previewOffset(overlay, 260, 200), {
+      message: 'a clear window centred within 2 px of the pointer at (260, 200) (Infinity = no preview)',
+    })
+    .toBeLessThan(2)
+
+  await expect
+    .poll(async () => (await previewCentreAfterMove(overlay, 420, 280))?.x ?? Number.NEGATIVE_INFINITY, {
+      message: 'the clear window follows the pointer towards x 420 (-Infinity = no preview)',
+    })
     .toBeGreaterThan(415)
 
   // The outside is dimmed, but lightly: visible, and well short of the old 0.45.
