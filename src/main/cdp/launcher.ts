@@ -326,6 +326,8 @@ export interface LaunchedBrowser {
   pid: number | undefined
   /** Resolves when the process has exited and any temp profile has been removed. */
   close(): Promise<void>
+  /** Resolves when the process has exited, whoever ended it (close(), the user closing the window, a crash). */
+  exited: Promise<void>
 }
 
 const delay = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms))
@@ -364,6 +366,7 @@ export async function launchDebugBrowser(options: LaunchOptions = {}): Promise<L
   let spawnError: Error | null = null
   child.on('error', (error) => (spawnError = error))
   child.on('exit', (code, signal) => (exitInfo = { code, signal }))
+  const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
 
   const portFile = join(userDataDir, 'DevToolsActivePort')
   const deadline = Date.now() + timeoutMs
@@ -416,7 +419,8 @@ export async function launchDebugBrowser(options: LaunchOptions = {}): Promise<L
     executable,
     userDataDir,
     pid: child.pid,
-    close: cleanup
+    close: cleanup,
+    exited
   }
 
   async function cleanup(): Promise<void> {

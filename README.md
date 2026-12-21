@@ -433,7 +433,7 @@ Nawi exposes 24 tools over a loopback JSON-RPC endpoint: `capture_screen`,
 `capture_region`, `capture_element`, `start_recording`, `stop_recording`,
 `get_capture`, `get_state_layer` (CLI: `nawi state --capture_id <id>`), `list_captures`, `search_captures`, `annotate`,
 `redact`, `export_guide`, `export_flow` (CLI: `nawi export-flow --capture_id <id>`)
-`run_flow` (CLI: `nawi run <file> [--headless] [--var name=value] [--screenshots all|failed|off] [--trace] [--a11y] [--junit report.xml] [--target <serial|avd>] [--no-launch]`),
+`run_flow` (CLI: `nawi run <file> [--headless] [--var name=value] [--screenshots all|failed|off] [--trace] [--a11y] [--devtools] [--junit report.xml] [--target <serial|avd>] [--no-launch]`),
 `list_runs` (CLI: `nawi runs [--limit 20] [--status failed]`), `get_run` (CLI: `nawi run-info --run_id <id>`),
 `get_heal_proposals` (CLI: `nawi heal <run_id> [--json]`), `apply_heal` (CLI: `nawi heal-apply <run_id> [--step id]`,
 or `nawi heal <run_id> --apply`; exit 1 when nothing was written) and
@@ -774,6 +774,20 @@ alone.
   no longer has, or fields that can't be listed, leave the step with an `error`
   and no tree. Every other string is scrubbed like the HAR; at most 3,000 nodes
   per step and about 6 MB of trees per run.
+  With `--devtools` (MCP `devtools: true`) a browser run leaves its page open
+  with the browser's own DevTools when it ends (roadmap DT1f), instead of
+  re-building their panels: the reply's `devtools_url` (and the CLI's
+  `devtools:` line) is the DevTools front end that browser serves on its debug
+  port for the page (`http://127.0.0.1:<port>/devtools/inspector.html?ws=...`,
+  never the hosted copy `/json/list` names, so nothing loads from the network).
+  A launched browser opens headed with DevTools docked in the run's tab from the
+  start, so its Network and Console panels hold the whole run (the docked panel
+  takes window space, which screenshots and visual-anchor matches see), and it
+  stays open until you close it or Nawi quits; at most 3 stay open, keeping a
+  fourth closes the oldest. With `--cdp-endpoint` the run leaves its tab open in
+  your browser instead of closing it. Not with a headless launch (nothing to
+  close it by), and not for Android flows. While it is open, the page holds
+  whatever the run typed, secrets included, as any browser tab would.
   `report.html` opens with a step timeline (roadmap DT1e): one row per step on the run's
   clock (an opening row first when anything was recorded while the target opened), the step as a bar, a tick per
   request it sent (failed ones red) and per console error or warning (up to 100 of each per row, failures kept

@@ -18,7 +18,7 @@ export const STEP_TIMEOUT_RANGE = { min: 100, max: 600_000 }
 
 export const RUN_USAGE = `nawi run <file.nawi.yaml> [--headless] [--var name=value ...] [--cdp-endpoint 9222]
                 [--step-timeout-ms 5000] [--screenshots all|failed|off] [--junit report.xml] [--json]
-                [--trace] [--a11y] [--target <serial|avd>] [--no-launch]
+                [--trace] [--a11y] [--devtools] [--target <serial|avd>] [--no-launch]
 
   Replays a flow file in a fresh browser (or, for an android flow, on the connected device) and prints each step's result.
   --var name=value     Override a var the flow declares (repeatable).
@@ -31,6 +31,10 @@ export const RUN_USAGE = `nawi run <file.nawi.yaml> [--headless] [--var name=val
                        browser's Performance panel opens, with each step marked on its Timings track.
   --a11y               Browser flows: also record the page's accessibility tree after each step (a11y.json in
                        the record). Fields holding a secret keep only their role.
+  --devtools           Browser flows: leave the run's page open with the browser's own DevTools when the run
+                       ends, and print their address. A launched browser opens with DevTools docked from the
+                       start (its Network and Console panels hold the whole run) and stays open until you
+                       close it; with --cdp-endpoint the run's tab stays open. Not with --headless.
   --target <t>         Android flows: the adb serial or running AVD to use when several are connected.
   --no-launch          Android flows: run on the app as it is, instead of restarting it from its launcher.
   Every run is saved as a run record (run.json, junit.xml, step screenshots); its folder is printed.
@@ -49,6 +53,8 @@ export interface RunArgs {
   trace?: true
   /** Browser flows: record the accessibility tree after each step (roadmap DT1d-2). */
   a11y?: true
+  /** Browser flows: leave the page open with DevTools (roadmap DT1f). */
+  devtools?: true
   /** Android flows: adb serial or AVD name. */
   target?: string
   /** Android flows: false = don't restart the app first. */
@@ -106,6 +112,9 @@ export function parseRunArgs(argv: string[], cwd: string): RunArgs {
       case '--a11y':
         out.a11y = true
         break
+      case '--devtools':
+        out.devtools = true
+        break
       case '--screenshots': {
         const mode = value(i++, '--screenshots')
         if (mode !== 'all' && mode !== 'failed' && mode !== 'off') {
@@ -132,6 +141,9 @@ export function parseRunArgs(argv: string[], cwd: string): RunArgs {
     }
   }
   if (file === undefined) throw new RunUsageError('run needs a flow file.')
+  if (out.devtools && out.headless && out.cdp_endpoint === undefined) {
+    throw new RunUsageError('--devtools leaves the browser open with its DevTools window, so it needs a window: drop --headless.')
+  }
   // The report path is cleared before the run; it must never be the flow itself.
   if (out.junit !== undefined && out.junit === resolve(cwd, file)) {
     throw new RunUsageError('--junit must name a report file, not the flow file.')
@@ -241,6 +253,8 @@ export interface RunReport {
   trace_error?: string
   /** Runs with --a11y: the accessibility snapshots' path inside run_dir. */
   a11y_json?: string
+  /** Runs with --devtools: the browser's own DevTools for the page left open. */
+  devtools_url?: string
   /** Android flows. */
   device?: ReportDevice
 }
@@ -312,6 +326,7 @@ export function renderRun(report: RunReport): string {
   if (report.trace_json && report.run_dir) lines.push(`trace: ${join(report.run_dir, report.trace_json)}`)
   if (report.trace_error) lines.push(`no trace: ${oneLine(report.trace_error)}`)
   if (report.a11y_json && report.run_dir) lines.push(`a11y: ${join(report.run_dir, report.a11y_json)}`)
+  if (report.devtools_url) lines.push(`devtools: ${report.devtools_url} (the page stays open; close the browser or tab when done)`)
   return lines.join('\n')
 }
 

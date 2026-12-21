@@ -15,6 +15,7 @@ import {
 } from '@shared/flow'
 import { CdpClient } from './cdp/client'
 import { attachToEndpoint, launchDebugBrowser, parseEndpoint, type LaunchOptions } from './cdp/launcher'
+import { devtoolsFrontendUrl, keptBrowsers, type KeptBrowsers } from './cdp/devtools'
 import { ToolError } from './mcp/errors'
 import { MAX_ANCHOR_BYTES, replayFlow, withIntent, type FlowRun, type ReplayClient, type ReplayOptions, type StepRun, type StepScreenshots } from './replay/replay'
 import type { StepEvidence } from './replay/evidence'
@@ -88,6 +89,13 @@ export interface FlowRunRequest {
    * off; never without a record. Browser flows only.
    */
   a11y?: boolean
+  /**
+   * Leave the run's page open with the browser's own DevTools when the run ends (roadmap DT1f / D1). A launched
+   * browser opens headed with DevTools docked in the run's tab from the start (so its Network and Console panels
+   * hold the whole run) and stays open until the user closes it or Nawi quits; an attached browser keeps the run's
+   * tab. The reply's `devtools_url` opens DevTools for that page. Browser flows only; not with a headless launch.
+   */
+  devtools?: boolean
   /** Android flows: the adb serial or running AVD name to run on; default the only device connected. */
   device?: string
   /** Android flows: force-stop and start the app from its launcher first (default true); false runs on the app as it is. */
@@ -100,9 +108,15 @@ export interface BrowserPage {
   sessionId: string
   /** Releases the page: closes the tab (attach) or the whole browser (launch). Never throws. */
   close(): Promise<void>
+  /**
+   * Runs with `devtools`: lets go of the page but leaves it open (the tab, or the launched browser, which joins the
+   * kept browsers) and returns its DevTools front-end URL. Undefined when it could not be kept: then call close().
+   * Never throws.
+   */
+  keep?(): Promise<string | undefined>
 }
 
-export type OpenPage = (options: { headless: boolean; cdpEndpoint?: string }) => Promise<BrowserPage>
+export type OpenPage = (options: { headless: boolean; cdpEndpoint?: string; devtools?: boolean }) => Promise<BrowserPage>
 
 export interface RunFlowDeps {
   /** Directories a flow file must live in. Default: the user's home directory. */
@@ -112,6 +126,8 @@ export interface RunFlowDeps {
   signal?: AbortSignal
   /** Extra launch options for the default `openPage` (tests pass `--no-sandbox` on Linux). */
   launch?: Pick<LaunchOptions, 'prefer' | 'extraArgs'>
+  /** Where the default `openPage` keeps browsers left open for DevTools. Default: the app's list, closed on quit. */
+  kept?: KeptBrowsers
   /**
    * Where to keep the run record (roadmap F4a): `<dir>/<run-id>/run.json`,
    * `junit.xml` and step screenshots. Without it nothing is written.
@@ -176,6 +192,11 @@ export interface FlowRunReport {
   trace_error?: string
   /** Runs with `a11y`: the accessibility snapshots' path inside run_dir (`a11y.json`), when the record was saved. */
   a11y_json?: string
+  /**
+   * Runs with `devtools`: the browser's own DevTools for the run's page, which was left open
+   * (`http://127.0.0.1:<port>/devtools/inspector.html?ws=...`, served by that browser).
+   */
+  devtools_url?: string
 }
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1', '[::1]'])
@@ -308,8 +329,8 @@ async function attachPage(client: CdpClient, targetId: string): Promise<string> 
 }
 
 /** Launches (or attaches to) a browser and hands back one page session. */
-export function defaultOpenPage(launch: RunFlowDeps['launch'] = {}): OpenPage {
-  return async ({ headless, cdpEndpoint }) => {
+export function defaultOpenPage(launch: RunFlowDeps['launch'] = {}, kept: KeptBrowsers = keptBrowsers): OpenPage {
+  return async ({ headless, cdpEndpoint, devtools = false }) => {
     if (cdpEndpoint !== undefined) {
       loopbackEndpoint(cdpEndpoint)
       const endpoint = await attachToEndpoint(cdpEndpoint)
@@ -325,6 +346,18 @@ export function defaultOpenPage(launch: RunFlowDeps['launch'] = {}): OpenPage {
           async close() {
             await client.send('Target.closeTarget', { targetId }).catch(() => undefined)
             client.close()
+          },
+          async keep() {
+            let url: string
+            try {
+              url = devtoolsFrontendUrl(socket, targetId)
+            } catch {
+              // Not kept: the client stays connected so close() can still close the tab.
+              return undefined
+            }
+            // The tab is the user's to close now, in their own browser.
+            client.close()
+            return url
           }
         }
       } catch (error) {
@@ -333,19 +366,40 @@ export function defaultOpenPage(launch: RunFlowDeps['launch'] = {}): OpenPage {
       }
     }
 
-    const browser = await launchDebugBrowser({ headless, startUrl: 'about:blank', ...launch })
+    const browser = await launchDebugBrowser({
+      headless,
+      startUrl: 'about:blank',
+      ...launch,
+      // DevTools docked in the run's tab from the start, so its panels hold the whole run, not only what follows.
+      ...(devtools ? { extraArgs: [...(launch.extraArgs ?? []), '--auto-open-devtools-for-tabs'] } : {})
+    })
     let client: CdpClient | undefined
     try {
       const page = await browser.endpoint.firstPageTarget()
-      client = await CdpClient.connect(await browser.endpoint.browserWebSocketUrl(), { commandTimeoutMs: 30_000 })
+      const socket = await browser.endpoint.browserWebSocketUrl()
+      client = await CdpClient.connect(socket, { commandTimeoutMs: 30_000 })
       const sessionId = await attachPage(client, page.id)
       const owned = client
+      const close = async (): Promise<void> => {
+        owned.close()
+        await browser.close().catch(() => undefined)
+      }
       return {
         client: owned,
         sessionId,
-        async close() {
+        close,
+        async keep() {
+          let url: string
+          try {
+            url = devtoolsFrontendUrl(socket, page.id)
+          } catch {
+            return undefined
+          }
           owned.close()
-          await browser.close().catch(() => undefined)
+          // Closing the window ends the process; close() then only removes the throwaway profile.
+          void browser.exited.then(() => browser.close().catch(() => undefined))
+          kept.keep({ close: () => browser.close().catch(() => undefined), exited: browser.exited, userDataDir: browser.userDataDir })
+          return url
         }
       }
     } catch (error) {
@@ -480,6 +534,15 @@ export async function runFlowFile(request: FlowRunRequest, deps: RunFlowDeps = {
   if (android && request.a11y === true) {
     throw new ToolError('INVALID_ARGUMENTS', "a11y is for browser flows (the page's accessibility tree); this flow targets an Android app.", { file: request.file })
   }
+  if (android && request.devtools === true) {
+    throw new ToolError('INVALID_ARGUMENTS', "devtools is for browser flows (the browser's own DevTools); this flow targets an Android app.", { file: request.file })
+  }
+  if (request.devtools === true && request.headless === true && request.cdpEndpoint === undefined) {
+    // A headless browser left open would have no window to close it by: it would linger until Nawi quits.
+    throw new ToolError('INVALID_ARGUMENTS', 'devtools leaves the browser open with its DevTools window, so it needs a window: drop headless.', {
+      file: request.file
+    })
+  }
   if (!android && (request.device !== undefined || request.launch !== undefined)) {
     throw new ToolError('INVALID_ARGUMENTS', 'target and launch are for Android flows; this flow targets a browser.', { file: request.file })
   }
@@ -492,10 +555,15 @@ export async function runFlowFile(request: FlowRunRequest, deps: RunFlowDeps = {
   const now = deps.now ?? Date.now
 
   /** Saves the run record when the app asked for one, and builds the reply. A failed save is reported, not thrown. */
-  const finish = async (run: FlowRun, facts: Pick<RunEnvironment, 'browser' | 'viewport' | 'device'> = {}): Promise<FlowRunReport> => {
+  const finish = async (
+    run: FlowRun,
+    facts: Pick<RunEnvironment, 'browser' | 'viewport' | 'device'> = {},
+    devtoolsUrl?: string
+  ): Promise<FlowRunReport> => {
     const reply = (saved?: Parameters<typeof report>[3], recorded?: RecordedStep[]): FlowRunReport => ({
       ...report(request.file, flow, run, saved, recorded),
-      ...(facts.device ? { device: facts.device } : {})
+      ...(facts.device ? { device: facts.device } : {}),
+      ...(devtoolsUrl !== undefined ? { devtools_url: devtoolsUrl } : {})
     })
     if (!deps.record) return reply()
     try {
@@ -598,10 +666,11 @@ export async function runFlowFile(request: FlowRunRequest, deps: RunFlowDeps = {
     })
   }
 
-  const openPage = deps.openPage ?? defaultOpenPage(deps.launch)
+  const openPage = deps.openPage ?? defaultOpenPage(deps.launch, deps.kept)
+  const devtools = request.devtools === true
   let page: BrowserPage
   try {
-    page = await openPage({ headless: request.headless ?? false, cdpEndpoint: request.cdpEndpoint })
+    page = await openPage({ headless: request.headless ?? false, cdpEndpoint: request.cdpEndpoint, devtools })
   } catch (error) {
     if (error instanceof ToolError) throw error
     throw new ToolError('UNAVAILABLE', `Could not open a browser for the run: ${(error as Error).message ?? error}`, {
@@ -610,6 +679,7 @@ export async function runFlowFile(request: FlowRunRequest, deps: RunFlowDeps = {
   }
   let run: FlowRun
   let facts: Pick<RunEnvironment, 'browser' | 'viewport'> = {}
+  let devtoolsUrl: string | undefined
   try {
     run = await replayFlow(page.client, flow, {
       sessionId: page.sessionId,
@@ -627,9 +697,12 @@ export async function runFlowFile(request: FlowRunRequest, deps: RunFlowDeps = {
       now
     })
     if (deps.record) facts = await browserFacts(page)
+    // Kept only after a run that ended normally: a thrown replay, or a run stopped because its caller left or paused
+    // agent access, closes the page like any other run (nobody would get the URL).
+    if (devtools && page.keep && !deps.signal?.aborted) devtoolsUrl = await page.keep()
   } finally {
-    await page.close()
+    if (devtoolsUrl === undefined) await page.close()
   }
-  // The browser is closed before the record is written: disk work never keeps a window open.
-  return finish(run, facts)
+  // The browser is closed (or handed to the user) before the record is written: disk work never keeps a window open.
+  return finish(run, facts, devtoolsUrl)
 }

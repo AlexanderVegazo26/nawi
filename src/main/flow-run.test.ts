@@ -282,6 +282,91 @@ describe('runFlowFile with a fake browser', () => {
     expect(readdirSync(runs).sort()).toEqual(ids.slice(1))
   })
 
+  describe('devtools (roadmap DT1f)', () => {
+    /** A page that answers nothing useful (the run fails at opening) and logs how it was opened and let go of. */
+    const keepablePage = (log: string[], url: string | undefined): OpenPage =>
+      async ({ devtools }) => {
+        log.push(`open devtools=${String(devtools)}`)
+        return {
+          client: { send: async () => { throw new Error('Target closed') } },
+          sessionId: 'S',
+          close: async () => void log.push('close'),
+          keep: async () => {
+            log.push('keep')
+            return url
+          }
+        }
+      }
+
+    it('keeps the page instead of closing it and answers with its DevTools URL', async () => {
+      const file = join(root, 'dt.nawi.yaml')
+      writeFileSync(file, FLOW)
+      const log: string[] = []
+      const url = 'http://127.0.0.1:9/devtools/inspector.html?ws=127.0.0.1:9/devtools/page/P'
+      const report = await runFlowFile({ file, devtools: true }, { roots: [root], openPage: keepablePage(log, url) })
+      expect(log, 'opened for devtools, kept, never closed').toEqual(['open devtools=true', 'keep'])
+      expect(report.devtools_url).toBe(url)
+    })
+
+    it('closes the page as usual when it could not be kept, and reports no URL', async () => {
+      const file = join(root, 'dt-nokeep.nawi.yaml')
+      writeFileSync(file, FLOW)
+      const log: string[] = []
+      const report = await runFlowFile({ file, devtools: true }, { roots: [root], openPage: keepablePage(log, undefined) })
+      expect(log).toEqual(['open devtools=true', 'keep', 'close'])
+      expect('devtools_url' in report, JSON.stringify(report)).toBe(false)
+    })
+
+    it('never keeps a page without devtools', async () => {
+      const file = join(root, 'dt-off.nawi.yaml')
+      writeFileSync(file, FLOW)
+      const log: string[] = []
+      const report = await runFlowFile({ file }, { roots: [root], openPage: keepablePage(log, 'http://127.0.0.1:9/x') })
+      expect(log).toEqual(['open devtools=false', 'close'])
+      expect('devtools_url' in report).toBe(false)
+    })
+
+    it('closes the page of a run that was stopped instead of keeping it: nobody would get the URL', async () => {
+      const file = join(root, 'dt-stopped.nawi.yaml')
+      writeFileSync(file, FLOW)
+      const log: string[] = []
+      const stop = new AbortController()
+      const openPage: OpenPage = async (o) => {
+        const page = await keepablePage(log, 'http://127.0.0.1:9/x')(o)
+        stop.abort('agent access was paused')
+        return page
+      }
+      const report = await runFlowFile({ file, devtools: true }, { roots: [root], openPage, signal: stop.signal })
+      expect(log).toEqual(['open devtools=true', 'close'])
+      expect('devtools_url' in report, JSON.stringify(report)).toBe(false)
+    })
+
+    it('refuses devtools with a headless launch or on an Android flow, before opening anything', async () => {
+      const file = join(root, 'dt-headless.nawi.yaml')
+      writeFileSync(file, FLOW)
+      const android = join(root, 'dt-phone.nawi.yaml')
+      writeFileSync(android, 'version: 1\nname: a\ntarget: { kind: android, package: dev.nawi.shop }\nsteps:\n  - { id: s1, action: press, key: Back }\n')
+      const log: string[] = []
+      const openPage = keepablePage(log, 'http://127.0.0.1:9/x')
+      const headless = runFlowFile({ file, devtools: true, headless: true }, { roots: [root], openPage })
+      await expect(headless, 'headless launch').rejects.toThrow(/needs a window: drop headless/)
+      expect(await codeOf(runFlowFile({ file: android, devtools: true }, { roots: [root], openPage })), 'android flow').toBe('INVALID_ARGUMENTS')
+      expect(log, 'no browser was opened').toEqual([])
+    })
+
+    it('allows headless with cdp_endpoint: the attached browser is not launched here, its tab is what stays open', async () => {
+      const file = join(root, 'dt-attach.nawi.yaml')
+      writeFileSync(file, FLOW)
+      const log: string[] = []
+      const report = await runFlowFile(
+        { file, devtools: true, headless: true, cdpEndpoint: '127.0.0.1:9222' },
+        { roots: [root], openPage: keepablePage(log, 'http://127.0.0.1:9222/x') }
+      )
+      expect(log).toEqual(['open devtools=true', 'keep'])
+      expect(report.devtools_url).toBe('http://127.0.0.1:9222/x')
+    })
+  })
+
   it('does not open a browser for an invalid flow file, a desktop or an android target', async () => {
     const bad = join(root, 'bad.nawi.yaml')
     writeFileSync(bad, 'version: 1\nname: x\n')

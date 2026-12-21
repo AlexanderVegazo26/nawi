@@ -44,6 +44,7 @@ import { SERVE_EXIT_NO_ENDPOINT, isServeMode, serveReadyLine } from './headless'
 import { CloseGuard } from './close-guard'
 import { fileResponse } from './range'
 import { isAppPage } from './navigation'
+import { keptBrowsers } from './cdp/devtools'
 import { hotkeyBindings, hotkeysDiffer, type HotkeyAction, type Settings } from '@shared/settings'
 
 const isDev = !app.isPackaged
@@ -972,6 +973,11 @@ app.on('window-all-closed', () => {
 
 /** How long quitting waits for the endpoint to close (an in-flight run_flow holds its connection open). */
 const ENDPOINT_CLOSE_TIMEOUT_MS = 2000
+/** How long quitting waits for browsers kept open for DevTools: a browser gets 3 s before SIGKILL, then its profile goes. */
+const KEPT_BROWSERS_CLOSE_TIMEOUT_MS = 6000
+
+const within = (ms: number, work: Promise<unknown>): Promise<unknown> =>
+  Promise.race([work, new Promise((resolve) => setTimeout(resolve, ms))])
 
 let endpointShutdown: 'running' | 'closing' | 'closed' = 'running'
 
@@ -988,8 +994,12 @@ app.on('will-quit', (event) => {
   if (endpointShutdown === 'closing') return
   endpointShutdown = 'closing'
   const close = mcpStartup.then((handle) => handle?.close())
-  void Promise.race([close, new Promise((resolve) => setTimeout(resolve, ENDPOINT_CLOSE_TIMEOUT_MS))])
-    .catch((err: unknown) => console.error('[mcp] could not close the agent endpoint', err))
+  // Browsers runs left open for DevTools (run_flow devtools) go with the app, profiles and all.
+  const kept = keptBrowsers.closeAll().catch((err: unknown) => console.error('[devtools] could not close kept browsers', err))
+  void Promise.all([
+    within(ENDPOINT_CLOSE_TIMEOUT_MS, close).catch((err: unknown) => console.error('[mcp] could not close the agent endpoint', err)),
+    within(KEPT_BROWSERS_CLOSE_TIMEOUT_MS, kept)
+  ])
     .finally(() => {
       endpointShutdown = 'closed'
       mcpServer = null

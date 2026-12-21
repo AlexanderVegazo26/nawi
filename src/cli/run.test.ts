@@ -37,6 +37,13 @@ describe('nawi run: arguments', () => {
     expect('trace' in parseRunArgs(['/f.nawi.yaml'], '/x'), 'unset: the app default (off)').toBe(false)
   })
 
+  it('takes --devtools, sent as run_flow\'s devtools, and refuses it with a headless launch', () => {
+    expect(parseRunArgs(['/f.nawi.yaml', '--devtools'], '/x').devtools, '--devtools').toBe(true)
+    expect('devtools' in parseRunArgs(['/f.nawi.yaml'], '/x'), 'unset: the app default (off)').toBe(false)
+    expect(() => parseRunArgs(['/f.nawi.yaml', '--devtools', '--headless'], '/x')).toThrow(/needs a window: drop --headless/)
+    expect(parseRunArgs(['/f.nawi.yaml', '--devtools', '--headless', '--cdp-endpoint', '9222'], '/x').devtools, 'attached: headless is not used').toBe(true)
+  })
+
   it('takes --target and --no-launch for android flows, sent as run_flow\'s target and launch', () => {
     expect(parseRunArgs(['/phone.nawi.yaml', '--target', 'emulator-5560', '--no-launch'], '/x')).toEqual({
       file: '/phone.nawi.yaml',
@@ -253,6 +260,9 @@ describe('nawi run: output and exit code', () => {
     const dir = '/u/.config/nawi/runs/20261102T000000000Z-abc123'
     expect(renderRun({ ...failed, run_dir: dir, a11y_json: 'a11y.json' })).toMatch(new RegExp(`\\nrecord: ${dir}\\na11y: ${dir}/a11y\\.json$`))
     expect(renderRun({ ...failed, a11y_json: 'a11y.json' }), 'no path without a saved record').not.toContain('a11y:')
+    const devtools = 'http://127.0.0.1:9/devtools/inspector.html?ws=127.0.0.1:9/devtools/page/P'
+    expect(renderRun({ ...failed, devtools_url: devtools }), 'devtools line last').toMatch(/\ndevtools: http:\/\/127\.0\.0\.1:9\/devtools\/inspector\.html\?ws=\S+ \(the page stays open; close the browser or tab when done\)$/)
+    expect(renderRun(failed), 'no devtools line without a URL').not.toContain('devtools:')
   })
 
   it('prints the trace as a path inside the run folder, or why there is none', () => {

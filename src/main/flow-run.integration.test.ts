@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { findBrowserExecutable, launchDebugBrowser, type LaunchedBrowser } from './cdp/launcher'
 import { defaultOpenPage, runFlowFile, type FlowRunReport, type RunFlowDeps } from './flow-run'
 import { TEST_BROWSER_ARGS } from './cdp/test-browser-args'
+import { KeptBrowsers } from './cdp/devtools'
 
 /**
  * `run_flow` end to end against a real Chromium: the flow is read from disk,
@@ -237,5 +238,72 @@ steps:
       expect(report.status, why(report)).toBe('passed')
       await expect.poll(pages, { message: 'the run closed its own tab and no other' }).toEqual(before)
     }, 60_000)
+
+    it('with devtools leaves its tab open and answers with a DevTools front end the browser serves and lets in', async () => {
+      const pages = async (): Promise<string[]> => (await browser.endpoint.listTargets()).filter((t) => t.type === 'page').map((t) => t.id)
+      const before = await pages()
+      const file = write('attach-devtools.nawi.yaml', `version: 1
+name: Attach DevTools
+target: { kind: browser, url: "${APP}" }
+steps:
+  - { id: c1, action: click, target: { selectors: [{ id: a-btn }] } }
+`)
+      const report = await runFlowFile({ file, cdpEndpoint: `127.0.0.1:${browser.endpoint.port}`, devtools: true }, deps())
+      expect(report.status, why(report)).toBe('passed')
+      const kept = (await pages()).filter((id) => !before.includes(id))
+      expect(kept, 'the run\'s tab is still open').toHaveLength(1)
+      const port = browser.endpoint.port
+      expect(report.devtools_url, why(report)).toBe(
+        `http://127.0.0.1:${port}/devtools/inspector.html?ws=127.0.0.1:${port}/devtools/page/${kept[0]}`
+      )
+      const url = new URL(report.devtools_url!)
+      const page = await fetch(url)
+      expect(page.status, `GET ${url.href}: the browser serves its own DevTools front end`).toBe(200)
+      // The front end opens the page's socket from the origin it was served from; the browser refuses any other origin.
+      const opens = (origin: string): Promise<boolean> =>
+        new Promise((done) => {
+          const ws = new WebSocket(`ws://${url.searchParams.get('ws')}`, { headers: { Origin: origin } } as never)
+          ws.onopen = () => {
+            ws.close()
+            done(true)
+          }
+          ws.onerror = () => done(false)
+        })
+      expect(await opens(url.origin), `socket from the front end's origin ${url.origin}`).toBe(true)
+      expect(await opens('http://example.com'), 'socket from another origin (control: the check is real)').toBe(false)
+      await fetch(`http://127.0.0.1:${port}/json/close/${kept[0]}`)
+    }, 60_000)
   })
+
+  it('with devtools keeps the browser it launched until the kept list closes it, profile and all', async () => {
+    const file = write('launch-devtools.nawi.yaml', `version: 1
+name: Launch DevTools
+target: { kind: browser, url: "${APP}" }
+steps:
+  - { id: c1, action: click, target: { selectors: [{ id: a-btn }] } }
+`)
+    const kept = new KeptBrowsers()
+    // devtools needs a headed launch; the test browser is made headless by flag so it runs without a display.
+    const report = await runFlowFile(
+      { file, devtools: true },
+      deps({ kept, launch: { prefer: ['playwright-chromium'], extraArgs: [...TEST_BROWSER_ARGS, '--headless=new'] } })
+    )
+    let url: URL
+    let profiles: string[]
+    try {
+      expect(report.status, why(report)).toBe('passed')
+      url = new URL(report.devtools_url ?? '')
+      expect(url.pathname).toBe('/devtools/inspector.html')
+      expect(kept.size, 'the launched browser joined the kept list').toBe(1)
+      expect((await fetch(new URL('/json/version', url))).status, 'the browser is still running after the run').toBe(200)
+      profiles = kept.userDataDirs
+      expect(profiles.map((d) => existsSync(d)), 'its throwaway profile is still there while it runs').toEqual([true])
+    } finally {
+      // Also on a failed assertion: a kept browser must not outlive the test.
+      await kept.closeAll()
+    }
+    expect(kept.size).toBe(0)
+    await expect(fetch(new URL('/json/version', url)), 'the browser is gone').rejects.toThrow()
+    expect(existsSync(profiles![0]), `and so is its profile ${profiles![0]}`).toBe(false)
+  }, 60_000)
 })

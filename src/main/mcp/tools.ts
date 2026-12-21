@@ -15,6 +15,7 @@ import { PROJECTABLE_FIELDS, project, MAX_RESPONSE_BYTES } from './projection'
 import { flowFromSidecar, NoInputEventsError, prepareFlowOutput, writeFlowOutput } from './flow-export'
 import { carryForwardFiles } from './revision'
 import { androidReplayOf, MAX_FLOW_PATH, resolveFlowFile, runFlowFile } from '../flow-run'
+import { MAX_KEPT_BROWSERS } from '../cdp/devtools'
 import { healProposals, readRunFlow } from '../heal/proposals'
 import { applyHeal } from '../heal/apply'
 import { DEFAULT_KEEP_RUNS, RUN_ID_RE, listRuns, newRunId, pruneRuns, readRunRecord } from '../run-record'
@@ -747,6 +748,11 @@ const runFlow = defineTool({
     'secrets and token-like URL parameters scrubbed); trace_error says why when the browser would not trace. ' +
     'Browser flows with a11y: true also get the page\'s accessibility tree after each step (a11y_json: "a11y.json" inside run_dir; ' +
     'role, name, value and states per node; fields holding a secret keep only their role). ' +
+    "Browser flows with devtools: true leave the run's page open with the browser's own DevTools when the run ends " +
+    '(devtools_url: the DevTools front end that browser serves for the page). A launched browser opens headed with DevTools ' +
+    'docked in the tab from the start, so its Network and Console panels hold the whole run (the docked panel takes window ' +
+    `space), and stays open until the user closes it or Nawi quits (at most ${MAX_KEPT_BROWSERS} at once: the oldest is closed); ` +
+    'with cdp_endpoint the run leaves its tab open instead of closing it. Not with headless. ' +
     'Nawi launches a fresh browser with a throwaway profile (headed unless headless is true), or opens a new tab ' +
     'in a browser already listening for DevTools on this machine (cdp_endpoint). ${env.*} and ${secret.*} values ' +
     'come only from this call\'s env and secrets; secret values are scrubbed from everything reported. ' +
@@ -783,6 +789,10 @@ const runFlow = defineTool({
       .boolean()
       .default(false)
       .describe("Browser flows: record the page's accessibility tree after each step into the record (a11y.json)."),
+    devtools: z
+      .boolean()
+      .default(false)
+      .describe("Browser flows: leave the run's page open with the browser's own DevTools; the reply's devtools_url opens them."),
     target: z
       .string()
       .regex(TARGET_RE, 'an adb serial (see mobile_doctor devices) or an AVD name')
@@ -805,6 +815,7 @@ const runFlow = defineTool({
           screenshots: args.screenshots,
           trace: args.trace,
           a11y: args.a11y,
+          devtools: args.devtools,
           device: args.target,
           launch: args.launch
         },
