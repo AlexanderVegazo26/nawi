@@ -6,3 +6,10 @@ Hit an error? `.ai-ops/bin/ai-ops errors find "<message>"` before debugging.
 After a hard task: the `harvest` skill saves what was learned (`/harvest` in Claude Code).
 No hooks in your agent? Run commands as `.ai-ops/bin/ai-ops exec --compact -- <cmd>`. Docs: `.ai-ops/README.md`.
 <!-- ai-ops:end -->
+
+## Read before changing behaviour
+
+- **What to build:** `docs/PRD-001-core-capture-platform.md`, `docs/PRD-002-user-experience.md`.
+- **How it should look and behave:** `docs/UX-SPEC.md`. **How it is built:** `docs/ARCHITECTURE.md`.
+- **Security:** README, "Security posture", and `docs/SECURITY-REVIEW-M1A.md`. What the preload exposes is a security decision.
+- **Before calling it done:** the `verify` skill (`.claude/skills/verify/`).
