@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { parseUiDump } from './hierarchy'
 import { clearLine, locateOnApp, MAX_SIGN_IN_VALUE, resolveSignIn, signInReference, typeLines, type SignInSpec } from './sign-in'
 
@@ -74,8 +74,8 @@ describe('the shell lines that type a value', () => {
     expect(typeLines('plain')).toEqual(["input text 'plain'"])
   })
 
-  it('types any printable ASCII value exactly, never as shell syntax and never with %s in a piece', () => {
-    fc.assert(
+  it('types any printable ASCII value exactly, never as shell syntax and never with %s in a piece', async () => {
+    await fc.assert(
       fc.property(fc.stringMatching(/^[\x20-\x7e]{1,80}$/), (v) => {
         const lines = typeLines(v)
         expect(typedBy(lines), `typed ${JSON.stringify(v)}`).toBe(v)

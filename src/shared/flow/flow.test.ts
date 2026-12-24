@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { ANDROID_ORIENTATIONS, FLOW_ACTIONS, PERMISSION_ANSWERS, LOCATOR_LAYERS, locatorLayer, type Flow, type FlowStep, type Selector } from './schema'
 import { formatFlowDocument, formatFlowErrors, parseFlow, stringifyFlow, type FlowError } from './yaml'
@@ -537,9 +537,9 @@ const flowArb: fc.Arbitrary<Flow> = fc
   )
 
 describe('flow files — round trip (property)', () => {
-  it('stringify either refuses the flow or writes text that parses back to it, stably', () => {
+  it('stringify either refuses the flow or writes text that parses back to it, stably', async () => {
     let refused = 0
-    fc.assert(
+    await fc.assert(
       fc.property(flowArb, (flow) => {
         const reserved = Object.keys(flow.vars ?? {}).filter((k) => ['__proto__', 'constructor', 'prototype'].includes(k))
         if (reserved.length > 0) {

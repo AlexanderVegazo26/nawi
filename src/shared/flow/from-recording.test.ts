@@ -1,4 +1,4 @@
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { flowFromRecording, intentOf, scrubStartUrl, toFlowSelector, type FlowFromRecordingOptions } from './from-recording'
 import { formatFlowErrors, parseFlow, stringifyFlow } from './yaml'
@@ -464,11 +464,11 @@ describe('scrubStartUrl', () => {
     expect(scrubStartUrl(url)).toEqual({ url, userinfo: false, removed: [] })
   })
 
-  it('never keeps the value of a credential param anywhere in the URL (property)', () => {
+  it('never keeps the value of a credential param anywhere in the URL (property)', async () => {
     const name = fc.constantFrom('token', 'access_token', 'code', 'password', 'X-Amz-Signature', 'sessionId', 'api-key')
     const value = fc.stringMatching(/^[A-Za-z0-9]{12,20}$/)
     const other = fc.array(fc.tuple(fc.constantFrom('page', 'lang', 'next', 'q'), fc.stringMatching(/^[a-z]{1,6}$/)), { maxLength: 3 })
-    fc.assert(
+    await fc.assert(
       fc.property(name, value, other, fc.boolean(), (n, v, rest, inFragment) => {
         const params = [...rest.map(([k, x]) => `${k}=${x}`), `${n}=${v}`].join('&')
         const url = inFragment ? `https://app.test/cb#${params}` : `https://app.test/cb?${params}`
@@ -589,8 +589,8 @@ describe('flowFromRecording: properties', () => {
     key: fc.constantFrom('Enter', 'Tab', 'Escape', 'Shift', 'Backspace', 'ArrowDown', 'a')
   })
 
-  it('always yields a flow that writes and parses back unchanged, and never contains a redacted value', () => {
-    fc.assert(
+  it('always yields a flow that writes and parses back unchanged, and never contains a redacted value', async () => {
+    await fc.assert(
       fc.property(fc.array(event, { maxLength: 30 }), (events) => {
         const { flow } = flowFromRecording(events, OPTIONS)
         const yaml = stringifyFlow(flow)
@@ -635,8 +635,8 @@ describe('intentOf: the intent export_flow writes on each recorded step (AI1)', 
     expect(intentOf({ action: 'click', note: ' \t ' })).toBe('Click (recorded; say what this step is for)')
   })
 
-  it('every step of a converted recording carries an intent the flow schema accepts', () => {
-    fc.assert(
+  it('every step of a converted recording carries an intent the flow schema accepts', async () => {
+    await fc.assert(
       fc.property(fc.array(fc.string({ maxLength: 400 }), { minLength: 1, maxLength: 5 }), (names) => {
         const events = names.map((n, i) => ({
           t_ms: i * 10,

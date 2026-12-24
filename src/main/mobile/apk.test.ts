@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { afterAll, describe, expect, it } from 'vitest'
 import { MAX_MANIFEST_BYTES, MAX_URIS_PER_FILTER, describeManifest, inspectApk, inspectApkFile, resolveClassName, type ApkInfo } from './apk'
 import { parseAxml, type AxmlElement } from './axml'
@@ -177,7 +177,7 @@ describe('inspectApk failures give one specific fix', () => {
         for (const [at, value] of edits) copy[at] = value
         return copy
       })
-    fc.assert(
+    await fc.assert(
       fc.property(mutate(manifest), (bytes) => {
         try {
           describeManifest(parseAxml(bytes), [])
@@ -188,7 +188,7 @@ describe('inspectApk failures give one specific fix', () => {
       { seed: 20261104, numRuns: 400 }
     )
     await fc.assert(
-      fc.asyncProperty(mutate(SAMPLE), async (bytes) => {
+      fc.property(mutate(SAMPLE), async (bytes) => {
         try {
           await inspectApk(bufferSource(bytes))
         } catch (e) {

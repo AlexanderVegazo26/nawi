@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import fc from 'fast-check'
+import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
 import { MAX_MANIFEST_BYTES, inspectApk } from './apk'
 import { makeZip } from './fixtures/make-zip'
@@ -149,9 +149,9 @@ describe('framework detection from the .apk (roadmap M2a)', () => {
     ])
   })
 
-  it('is independent of the order the zip lists its entries in', () => {
+  it('is independent of the order the zip lists its entries in', async () => {
     const pool = [...FIXTURES.flatMap((f) => f.files), 'classes.dex', 'assets/capacitor.config.json', 'lib/x86/libjsc.so', 'lib/x86/libgodot_android.so', 'res/a.xml']
-    fc.assert(
+    await fc.assert(
       fc.property(fc.subarray(pool), fc.boolean(), (names, debuggable) => {
         const reversed = [...names].reverse()
         const sorted = [...names].sort()
