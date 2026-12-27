@@ -18,6 +18,8 @@ export type Theme = 'light' | 'dark'
 export interface StubOptions {
   theme: Theme
   items?: LibraryItem[]
+  /** Replaces or adds to the default replies, by method name. */
+  answers?: Record<string, unknown>
 }
 
 /** Two library items with fixed ids/dates, so every run renders the same list. */
@@ -59,15 +61,26 @@ export function sampleItems(): LibraryItem[] {
 function installApi(answers: Record<string, unknown>): void {
   const ok = (value: unknown): Promise<unknown> => Promise.resolve({ ok: true, value })
   const target: Record<string, unknown> = {}
+  const calls: unknown[][] = []
+  ;(window as unknown as { apiCalls: unknown[][] }).apiCalls = calls
   ;(window as unknown as { api: unknown }).api = new Proxy(target, {
     get(_t, prop) {
       if (typeof prop !== 'string') return undefined
       if (/^on[A-Z]/.test(prop)) return () => () => undefined
       if (prop === 'pathForFile') return () => ''
       if (prop === 'commitRegion' || prop === 'cancelRegion') return () => undefined
-      return () => ok(prop in answers ? answers[prop] : null)
+      return (...args: unknown[]) => {
+        calls.push([prop, ...args])
+        return ok(prop in answers ? answers[prop] : null)
+      }
     }
   })
+}
+
+/** The request/response calls the app has made so far to `method`, as their argument lists. */
+export async function callsTo(page: Page, method: string): Promise<unknown[][]> {
+  const calls = await page.evaluate(() => (window as unknown as { apiCalls: unknown[][] }).apiCalls)
+  return calls.filter(([name]) => name === method).map(([, ...args]) => args)
 }
 
 export async function stubApi(page: Page, opts: StubOptions): Promise<void> {
@@ -99,5 +112,5 @@ export async function stubApi(page: Page, opts: StubOptions): Promise<void> {
       low: false
     } satisfies DiskPressure
   }
-  await page.addInitScript(installApi, answers)
+  await page.addInitScript(installApi, { ...answers, ...opts.answers })
 }
