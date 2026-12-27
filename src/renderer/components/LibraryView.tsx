@@ -59,6 +59,8 @@ export function LibraryView({
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      // A key a control already handled, or one typed into an open dialog, is not the grid's.
+      if (e.defaultPrevented || confirmDelete || renaming) return
       const target = e.target as HTMLElement
       const typing = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA'
 
@@ -76,6 +78,8 @@ export function LibraryView({
       if (!item) return
 
       if (e.key === 'Enter') {
+        // Enter on a focused button presses that button.
+        if (target.closest('button')) return
         e.preventDefault()
         onOpen(item)
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -99,7 +103,7 @@ export function LibraryView({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selected, filtered, onOpen])
+  }, [selected, filtered, onOpen, confirmDelete, renaming])
 
   /** Exports the stored file as-is; main does the copy, so nothing large crosses IPC. */
   const doExport = async (item: LibraryItem): Promise<void> => {
