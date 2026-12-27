@@ -390,7 +390,7 @@ describe('contrast from a screenshot (M3b2)', () => {
     const started = performance.now()
     const s = studyScreen(dump, { package: PKG, screenshot: img })
     const ms = performance.now() - started
-    expect(ms, `studyScreen took ${Math.round(ms)} ms for 3,000 full-screen texts`).toBeLessThan(2000)
+    expect(ms, `studyScreen took ${Math.round(ms)} ms for 3,000 full-screen texts`).toBeLessThan(process.env.NAWI_COVERAGE ? 10_000 : 2000)
     expect(lowContrast(s).length, 'one finding per measured text').toBe(MAX_CONTRAST_TEXTS)
     expect(s.notes).toContain(`Contrast was measured for the first ${MAX_CONTRAST_TEXTS} of 3000 texts only.`)
   })

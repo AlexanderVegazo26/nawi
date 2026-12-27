@@ -135,6 +135,7 @@ npm run dev
 | `npm run typecheck:node` / `typecheck:web` | One project at a time |
 | `npm run test:unit` | Vitest unit suite (no app launch, no DOM required) |
 | `npm run test:agent` | Typecheck + unit suite, with a fix-ready report in `.test-report/summary.md` |
+| `npm run test:coverage` | Unit suite with V8 coverage; report in `.test-report/coverage/` |
 | `npm run test:e2e` | Builds, then runs Playwright against the real app |
 | `npm run test:renderer` | The main window's UI in Playwright Chromium (no Electron): axe a11y + responsive checks |
 | `npm run package` | Builds an unpacked app for the machine you are on: `release/win-unpacked/` on Windows, `release/mac/` on macOS, `release/linux-unpacked/` on Linux (on an arm64 machine: `win-arm64-unpacked`, `mac-arm64`, `linux-arm64-unpacked`) |
