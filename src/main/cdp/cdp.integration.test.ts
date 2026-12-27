@@ -518,8 +518,9 @@ describeWithBrowser('attaching to an endpoint someone else started', () => {
       headless: true,
       args: ['--remote-debugging-port=0']
     })
-    // Give Chromium a moment to write DevToolsActivePort into the profile.
-    await delay(500)
+    // Chromium writes DevToolsActivePort into the profile when its port is up: wait for the file, not a fixed time.
+    const { existsSync } = await import('node:fs')
+    for (let i = 0; i < 300 && !existsSync(join(userDataDir, 'DevToolsActivePort')); i++) await delay(100)
   }, 60_000)
 
   afterAll(async () => {
