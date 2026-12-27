@@ -57,7 +57,7 @@ function setup(over: Partial<Parameters<typeof LibraryView>[0]> = {}) {
   }
   const user = userEvent.setup()
   render(<LibraryView {...props} />)
-  return { props, user }
+  return { props, user, notify: vi.mocked(props.notify) }
 }
 
 const card = (name: string) => screen.getByRole('button', { name })
@@ -189,19 +189,19 @@ describe('rename and export', () => {
   })
 
   it('reports where the export went, or what failed and that the original is safe', async () => {
-    const { props, user } = setup()
+    const { notify, user } = setup()
     await user.click(cardRow('Checkout page').getByRole('button', { name: 'Export' }))
-    expect(props.notify).toHaveBeenLastCalledWith('Exported to /home/u/out.png')
+    expect(notify).toHaveBeenLastCalledWith('Exported to /home/u/out.png')
 
     exportOriginal.mockResolvedValue({ ok: false, error: 'ENOSPC' })
     await user.click(cardRow('Checkout page').getByRole('button', { name: 'Export' }))
-    const [message, tone] = props.notify.mock.calls.at(-1)!
+    const [message, tone] = notify.mock.calls.at(-1)!
     expect(tone).toBe('err')
     expect(message).toContain('original is still in your library')
 
     exportOriginal.mockResolvedValue({ ok: true, value: null })
-    props.notify.mockClear()
+    notify.mockClear()
     await user.click(cardRow('Checkout page').getByRole('button', { name: 'Export' }))
-    expect(props.notify).not.toHaveBeenCalled()
+    expect(notify).not.toHaveBeenCalled()
   })
 })
