@@ -811,6 +811,13 @@ export function EditorView({
   /* ---------------- keyboard ---------------- */
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
+      // A key a dialog already handled (its Escape) is spent, and while one asks a
+      // question no editor key may change the image behind it.
+      if (e.defaultPrevented) return
+      if (confirmClose || revertTarget) {
+        if (e.ctrlKey || e.metaKey) e.preventDefault()
+        return
+      }
       const target = e.target as HTMLElement
       // Bare-key tool shortcuts must not fire while the user is typing.
       const typing =
@@ -853,7 +860,6 @@ export function EditorView({
 
       if (e.key === 'Escape') {
         if (textDraft) setTextDraft(null)
-        else if (revertTarget) setRevertTarget(null)
         else if (redactionPanelOpen) setRedactionPanelOpen(false)
         else if (selectedId) setSelectedId(null)
         else requestClose()
@@ -887,6 +893,7 @@ export function EditorView({
     deleteSelected,
     selectedId,
     textDraft,
+    confirmClose,
     revertTarget,
     redactionPanelOpen
   ])

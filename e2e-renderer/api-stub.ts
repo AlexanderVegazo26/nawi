@@ -71,7 +71,10 @@ function installApi(answers: Record<string, unknown>): void {
       if (prop === 'commitRegion' || prop === 'cancelRegion') return () => undefined
       return (...args: unknown[]) => {
         calls.push([prop, ...args])
-        return ok(prop in answers ? answers[prop] : null)
+        const value = prop in answers ? answers[prop] : null
+        // Bytes cannot cross addInitScript, so they arrive as a plain number array.
+        const bytes = (value as { data?: unknown } | null)?.data
+        return ok(prop === 'readItemBytes' && Array.isArray(bytes) ? { ...(value as object), data: new Uint8Array(bytes) } : value)
       }
     }
   })
