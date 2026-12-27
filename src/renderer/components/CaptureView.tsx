@@ -171,6 +171,16 @@ export function CaptureView({
     if (picker === 'record') void loadSources(['screen', 'window'])
   }, [picker, loadSources])
 
+  // The picker's button reads "Cancel (Esc)", and UX-SPEC §3 gives Esc that meaning.
+  useEffect(() => {
+    if (!picker) return
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === 'Escape') setPicker(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [picker])
+
   const doFullscreen = useCallback(async () => {
     setBusy('fullscreen')
     const res = await window.api.captureFullscreen()
