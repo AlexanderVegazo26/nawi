@@ -87,3 +87,66 @@ describe('an index that cannot be parsed is never overwritten in place', () => {
     expect(files.some((f) => f.startsWith('index.json.corrupt-'))).toBe(false)
   })
 })
+
+describe('delete is reversible for 30 seconds', () => {
+  const saveOne = async (library: LibraryModule) =>
+    library.save({ kind: 'image', captureKind: 'region', width: 10, height: 10, bytes: png() })
+  const exists = (path: string) =>
+    fs.access(path).then(
+      () => true,
+      () => false
+    )
+
+  afterEach(() => void vi.useRealTimers())
+
+  it('hides the item at once but keeps the file until the window closes', async () => {
+    const library = await loadModule()
+    const item = await saveOne(library)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    await library.deleteItem(item.id)
+    expect(await library.listItems()).toEqual([])
+    vi.advanceTimersByTime(library.UNDO_WINDOW_MS - 1)
+    expect(await exists(item.filePath)).toBe(true)
+
+    vi.advanceTimersByTime(1)
+    await vi.waitFor(async () => expect(await exists(item.filePath)).toBe(false))
+    await vi.waitFor(async () => expect(await readOnDisk()).toEqual([]))
+  })
+
+  it('restores inside the window, and the expiry that was pending no longer removes it', async () => {
+    const library = await loadModule()
+    const item = await saveOne(library)
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+    await library.deleteItem(item.id)
+    const restored = await library.restoreItem(item.id)
+    expect(restored?.id).toBe(item.id)
+    expect(vi.getTimerCount()).toBe(0)
+    expect((await library.listItems()).map((i) => i.id)).toEqual([item.id])
+    expect((await readOnDisk())[0]).not.toHaveProperty('deletedAt')
+  })
+
+  it('has nothing to delete twice, and nothing to restore that was never deleted', async () => {
+    const library = await loadModule()
+    const item = await saveOne(library)
+    expect(await library.restoreItem(item.id)).toBeNull()
+    expect(await library.restoreItem('../../etc/passwd')).toBeNull()
+    await library.deleteItem(item.id)
+    expect(await library.deleteItem(item.id)).toBeNull()
+    await library.restoreItem(item.id)
+  })
+
+  it('brings back a delete the app quit in the middle of, on the next launch', async () => {
+    const first = await loadModule()
+    const item = await saveOne(first)
+    await first.deleteItem(item.id)
+
+    const next = await loadModule()
+    expect(await next.listItems()).toEqual([])
+    expect(await next.sweepExpiredDeletes()).toBe(1)
+    expect((await next.listItems()).map((i) => i.id)).toEqual([item.id])
+    expect(await next.sweepExpiredDeletes()).toBe(0)
+    await first.restoreItem(item.id)
+  })
+})
