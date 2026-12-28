@@ -6,6 +6,10 @@ Electron + React + TypeScript. Windows-first, but the codebase is cross-platform
 
 ## Download
 
+**There are no installers to download yet.** The only release, `v0.1.0`, is a
+pre-release with no files, so the `releases/latest` link below answers 404. Until
+the first full release, build Nawi from source (see [Quick start](#quick-start)).
+
 Releases are listed at <https://github.com/AlexanderVegazo26/nawi/releases>;
 [releases/latest](https://github.com/AlexanderVegazo26/nawi/releases/latest) is
 the newest one. Each release is tagged `v<version>` — version 0.1.1 is `v0.1.1`.
