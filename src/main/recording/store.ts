@@ -308,8 +308,3 @@ export async function findRecoverable(): Promise<RecoverableRecording[]> {
   }
   return found.sort((a, b) => b.manifest.startedAt.localeCompare(a.manifest.startedAt))
 }
-
-/** Test seam: forget in-process state without touching disk. */
-export function _resetForTests(): void {
-  open.clear()
-}

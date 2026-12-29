@@ -186,7 +186,6 @@ const ProfileShape = z
   .strict()
 
 export type MobileProfile = z.infer<typeof ProfileShape>
-export const MobileProfileSchema = ProfileShape
 
 export interface ProfileError {
   path: string

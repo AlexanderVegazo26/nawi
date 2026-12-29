@@ -227,15 +227,6 @@ export interface StepShape extends BaseShape {
 }
 
 /**
- * How a region is obscured.
- *
- * 'solid' is the redaction mode FR-ANN.3 requires alongside the two decorative
- * ones: it replaces the region outright rather than transforming it, so nothing
- * of the original survives the render.
- */
-export type ObscureMode = 'blur' | 'pixelate' | 'solid'
-
-/**
  * A DECORATIVE obscure. Aesthetic only — it carries no security claim, and
  * UX-ANN.4 requires it to look nothing like a redaction.
  */

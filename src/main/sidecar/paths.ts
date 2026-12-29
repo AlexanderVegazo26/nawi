@@ -91,14 +91,3 @@ export function sidecarFileName(revision: string): string {
 export function sidecarPath(libraryRoot: string, captureId: string, revision: string): string {
   return join(revisionDir(libraryRoot, captureId, revision), sidecarFileName(revision))
 }
-
-/** Resolves a caller-supplied relative path inside a revision directory. */
-export function resolveInRevision(
-  libraryRoot: string,
-  captureId: string,
-  revision: string,
-  relPath: string
-): string {
-  if (!isSafeRelPath(relPath)) throw new Error(`unsafe sidecar file path: ${relPath}`)
-  return join(revisionDir(libraryRoot, captureId, revision), relPath)
-}
