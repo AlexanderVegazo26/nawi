@@ -778,7 +778,3 @@ export function stopActiveRecording(): boolean {
   recorderWindow.webContents.send(IPC.recordDispatch, 'stop')
   return true
 }
-
-export function currentStatus(): RecordingStatus {
-  return status
-}

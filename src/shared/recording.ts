@@ -93,10 +93,6 @@ export type TrackKind = (typeof TRACK_KINDS)[number]
 export const AUDIO_TRACKS = ['system', 'mic'] as const
 export type AudioTrackKind = (typeof AUDIO_TRACKS)[number]
 
-export function isTrackKind(v: unknown): v is TrackKind {
-  return typeof v === 'string' && (TRACK_KINDS as readonly string[]).includes(v)
-}
-
 /** What the user asked for before permission or device availability is known. */
 export interface TrackSelection {
   /** Screen is not optional — a recording with no video track is not a recording. */

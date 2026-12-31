@@ -141,10 +141,6 @@ export function addAgentTrace(draft: SidecarDraft, entry: AgentTraceEntry): void
   draft.state_layer.agent_trace.push(entry)
 }
 
-export function addRedaction(draft: SidecarDraft, redaction: Redaction): void {
-  draft.redactions.push(redaction)
-}
-
 /** Sources that are neither present nor explained. */
 export function missingDc2Reasons(draft: SidecarDraft): RequiredSource[] {
   return REQUIRED_SOURCES.filter(
