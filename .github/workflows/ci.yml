@@ -98,16 +98,15 @@ jobs:
           sudo chown root:root node_modules/electron/dist/chrome-sandbox
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
 
-      - name: Install Playwright browsers and OS dependencies
-        run: npx playwright install --with-deps chromium
-
-      # Electron links against GTK 3, but Playwright's Chromium no longer does,
-      # so `--with-deps` above leaves libgtk-3 out. GitHub's image happens to
-      # ship it; a leaner one (act's catthehacker/ubuntu, used by the local
-      # gate) does not, and every spec then dies with "libgtk-3.so.0: cannot
-      # open shared object file" (exit 127, read as "Process failed to
-      # launch!"). Name Electron's own runtime libraries rather than rely on
-      # what another tool or the image brings along.
+      # No `playwright install` here: every spec launches Electron, which brings
+      # its own Chromium. (The `verify` job does need Playwright's.)
+      #
+      # Electron links against GTK 3. GitHub's image happens to ship it; a
+      # leaner one (act's catthehacker/ubuntu, used by the local gate) does
+      # not, and every spec then dies with "libgtk-3.so.0: cannot open shared
+      # object file" (exit 127, read as "Process failed to launch!"). Name
+      # Electron's own runtime libraries rather than rely on what the image
+      # brings along.
       - name: Install Electron's shared libraries (Linux)
         if: runner.os == 'Linux'
         run: |
