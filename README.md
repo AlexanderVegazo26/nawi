@@ -39,7 +39,7 @@ cleared. The steps for each are under [Windows](#windows), [macOS](#macos) and
 - **A 64-bit x64 or arm64 machine.** Those are the only architectures built
   (`electron-builder.yml`).
 - **Windows 10 or later; macOS 13 (Ventura) or later.** These are the minimums
-  the bundled Electron (45.2.3) states for itself in its README's *Platform
+  the bundled Electron states for itself in its README's *Platform
   support* section. Nawi adds no check of its own and has not been tested at
   those minimums.
 - **Linux:** Electron gives no version number — it supports major distributions
@@ -1256,8 +1256,7 @@ test was skipped (for example the browser suites with no Playwright Chromium
 installed) or a step was left out. `-- <files>` narrows the Vitest run,
 `-- --no-typecheck` skips the typecheck.
 
-81 Playwright tests across eight spec files in `e2e/` drive the actual built
-app (the count is the `test(...)` declarations in `e2e/*.spec.ts`; a few skip
+The Playwright specs in `e2e/` drive the actual built app (a few tests skip
 themselves by platform or when no screen source is available):
 
 | Spec | Covers |
@@ -1268,6 +1267,7 @@ themselves by platform or when no screen source is available):
 | `conformance.spec.ts` | UX-SPEC conformance over required screen states |
 | `mcp.spec.ts` | The 24 tools over the loopback endpoint, token and origin checks, the agent kill switch, the stdio bridge |
 | `cli.spec.ts` | The `nawi` binary's exit-code contract, including its refusal to launch the app |
+| `region-overlay.spec.ts` | Region select in the real overlay window: the highlighted window, the click that anchors, the drag that expands |
 | `permission-recovery.spec.ts` | The media-access status the platform reports, and the recovery card for a recording that fails in the recorder window |
 | `serve.spec.ts` | `nawi serve`: the published endpoint, other commands attaching, a second serve on the same profile, a clean stop |
 
@@ -1310,7 +1310,7 @@ CDP selectors and the MCP projection/revision model.
   yet the rest of DT1's DevTools-grade recording: coverage, IndexedDB/Cache
   Storage changes and an in-app step timeline.
 - **Video is playback-only in the editor.** `isVideo` gates off annotate, crop,
-  copy and export (`src/renderer/components/EditorView.tsx:922-1146`), so a
+  copy and export (`src/renderer/components/EditorView.tsx`), so a
   recording cannot be trimmed, shortened or re-exported without leaving the app.
   Work on a video export pipeline — trim, format/resolution/bitrate control,
   animated GIF, speed change — is **in progress and not yet merged**; see
